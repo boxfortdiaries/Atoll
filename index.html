@@ -294,4 +294,149 @@
   #shipyardClose { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; cursor: pointer;
     color: #fff; background: #ef6d48; border: 2px solid #fff; border-radius: 50%; font: 900 24px/1 system-ui, sans-serif;
     box-shadow: 0 3px 0 #a83e2d; }
-  .shipyard-meta { flex: 0 0 auto; display: flex; align-items: center; justify-c
+  .shipyard-meta { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; color: #496a73; background: rgba(255,255,255,.48); border-bottom: 1px solid rgba(18,60,83,.16);
+    font-size: 11px; line-height: 1.2; font-weight: 800; }
+  #shipyardBalance { color: #9b5b12; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #upgradeList { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch; padding: 14px; display: grid; gap: 10px; }
+  .upgrade-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px 14px; align-items: center;
+    padding: 13px 14px; background: rgba(255,255,255,.64); border: 2px solid #123c53; border-radius: 13px;
+    box-shadow: 0 3px 0 rgba(18,60,83,.16); }
+  .upgrade-main { min-width: 0; }
+  .upgrade-titleline { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .upgrade-titleline strong { color: #123c53; font-size: 16px; line-height: 1; }
+  .upgrade-tier { color: #5a7981; font-size: 10px; font-weight: 900; white-space: nowrap; }
+  .tier-pips { display: flex; gap: 4px; margin-top: 7px; }
+  .tier-pips i { width: 24px; height: 5px; border-radius: 3px; background: rgba(18,60,83,.14); }
+  .tier-pips i.on { background: #0aa59a; }
+  .upgrade-effect { grid-column: 1 / -1; color: #496a73; font-size: 11px; line-height: 1.3; font-weight: 750; }
+  .upgrade-buy { min-width: 94px; padding: 10px 12px; cursor: pointer; color: #fff; background: #0aa59a;
+    border: 0; border-radius: 999px; font: 900 12px/1 system-ui, sans-serif; box-shadow: 0 3px 0 #087783; }
+  .upgrade-buy:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #087783; }
+  .upgrade-buy:disabled { cursor: default; color: #789097; background: #d7e2dd; box-shadow: 0 3px 0 #b6c5c1; }
+  .upgrade-buy.maxed { color: #fff6d8; background: #d65b3d; box-shadow: 0 3px 0 #a83e2d; }
+  @media (max-width: 430px) {
+    .shipyard-sheet { max-height: 100%; }
+    #upgradeList { padding: 10px; gap: 8px; }
+    .upgrade-row { padding: 11px 12px; gap: 8px 10px; }
+    .upgrade-titleline { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .upgrade-buy { min-width: 88px; }
+  }
+  @media (max-height: 560px) {
+    .shipyard-head { padding-top: 10px; padding-bottom: 9px; }
+    .shipyard-head h2 { font-size: 19px; }
+    .shipyard-meta { padding-top: 7px; padding-bottom: 7px; }
+    #upgradeList { padding: 9px; gap: 7px; }
+    .upgrade-row { padding: 9px 11px; }
+  }
+  #questList { min-width: 0; max-height: 124px; overflow-y: auto; pointer-events: auto; padding: 0 2px;
+    color: #f7ffec; text-shadow: 0 1px 2px rgba(0,24,34,.75); overscroll-behavior: contain; touch-action: pan-y; }
+  #questList strong { display: block; margin-bottom: 5px; color: #ffd969;
+    font: 950 9px/1 system-ui, sans-serif; letter-spacing: .13em; }
+  #questList span { display: block; overflow-wrap: anywhere;
+    font: 750 10px/1.35 system-ui, sans-serif; }
+  #questList .mail-line { margin-top: 4px; color: #fff0ae; }
+  #coinBurst { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+  .sale-coin { position: absolute; left: var(--coin-x); top: var(--coin-y); width: var(--coin-size); height: var(--coin-size);
+    opacity: 0; transform-style: preserve-3d; will-change: transform, opacity;
+    animation: coin-flight var(--coin-duration) cubic-bezier(.18,.72,.25,1) var(--coin-delay) both; }
+  .sale-coin svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1px rgba(95,55,4,.28));
+    animation: coin-spin .42s linear var(--coin-delay) infinite; }
+  @keyframes coin-flight {
+    0% { opacity: 0; transform: translate(-50%,-50%) translate3d(0,0,0) scale(.45) rotate(-8deg); }
+    9% { opacity: 1; }
+    46% { opacity: 1; transform: translate(-50%,-50%) translate3d(var(--coin-mid-x),var(--coin-apex),0) scale(1.06) rotate(var(--coin-rot)); }
+    78% { opacity: .94; }
+    100% { opacity: 0; transform: translate(-50%,-50%) translate3d(var(--coin-dx),var(--coin-dy),0) scale(.72) rotate(var(--coin-rot-end)); }
+  }
+  @keyframes coin-spin { 0% { transform: rotateY(0deg); filter: brightness(.96) drop-shadow(0 2px 1px rgba(95,55,4,.28)); } 50% { transform: rotateY(90deg); filter: brightness(1.55) drop-shadow(0 3px 2px rgba(95,55,4,.18)); } 100% { transform: rotateY(180deg); filter: brightness(.96) drop-shadow(0 2px 1px rgba(95,55,4,.28)); } }
+  #spotPanel { position: absolute; top: calc(88px + env(safe-area-inset-top)); right: 12px;
+    width: 152px; min-height: 104px; display: none; pointer-events: none;
+    color: #0b566d; background: rgba(255,248,221,.97); border: 3px solid #fff;
+    border-radius: 16px; padding: 11px 12px 10px;
+    box-shadow: 0 7px 0 rgba(1,83,112,.25), 0 12px 24px rgba(0,70,94,.18);
+    backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+  #spotPanel.show { display: block; }
+  #spotPanel .spot-kicker { display: block; color: #087783; font-size: 9px; line-height: 1;
+    font-weight: 950; letter-spacing: .12em; }
+  #spotRating { display: block; margin-top: 5px; color: #f06442; font-size: 19px; line-height: 1;
+    font-weight: 950; letter-spacing: .02em; }
+  #spotRemaining { display: block; margin-top: 5px; color: #315f69; font-size: 12px; line-height: 1.15; font-weight: 800; }
+  #spotStage { display: block; margin-top: 6px; color: #087d8c; font-size: 10px; line-height: 1.15; font-weight: 750; }
+  #spotPanelMeter { display: flex; gap: 3px; margin-top: 8px; }
+  #spotPanelMeter i { display: block; width: 22px; height: 4px; border-radius: 2px; background: rgba(8,125,140,.15); }
+  #spotPanelMeter i.on { background: #edb75a; }
+  /* fixpack.1: starts below the day/night tracker band (top 58px, ends
+     ~84px) — at phone widths the card's right edge reaches under the
+     centred tracker, and the old 60px top overlapped it while fishing. */
+  #fishingStatus { position: absolute; top: calc(92px + env(safe-area-inset-top)); left: 12px;
+    width: 164px; display: none; color: #fff8df; background: rgba(4,112,143,0.90);
+    border: 2px solid rgba(255,245,210,0.76); border-radius: 14px; padding: 10px 12px;
+    box-shadow: 0 6px 0 rgba(1,83,112,.28), 0 10px 20px rgba(0,70,94,.18); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+  #fishingStatus .spot-label { display: block; font-size: 10px; font-weight: 900; letter-spacing: .13em; color: #a9f3e7; }
+  #abundance { display: block; margin-top: 3px; font-size: 18px; line-height: 1.1; letter-spacing: .04em; }
+  #abundanceMeter { display: flex; gap: 4px; margin-top: 7px; }
+  #abundanceMeter i { display: block; width: 25px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.17); }
+  #abundanceMeter i.on { background: #edb75a; }
+  #donebtn, #strikebtn { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom));
+    pointer-events: auto; cursor: pointer; color: #fff; font-weight: 850; letter-spacing: .04em;
+    border: 2px solid rgba(255,255,255,.48); box-shadow: 0 6px 18px rgba(0,0,0,.34); display: none; }
+  #donebtn { left: 22px; min-width: 86px; height: 52px; border-radius: 26px; background: rgba(4,112,143,.92); font-size: 15px; }
+  #strikebtn { left: 50%; transform: translateX(-50%); width: 92px; height: 92px; border-radius: 50%; background: #168bd2; font-size: 14px; }
+  #strikebtn.catch-state { background: #ff7043; }
+  #strikebtn.live { animation: pulse 0.7s infinite; }
+  @keyframes pulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.08); } }
+  #bite { position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+    font-size: 84px; font-weight: 900; color: #ffd23e; display: none;
+    text-shadow: 0 4px 0 #b3541e, 0 8px 22px rgba(0,0,0,0.5); animation: bitepop 0.5s infinite; }
+  @keyframes bitepop { 0%,100% { transform: translateX(-50%) scale(1) rotate(-6deg); }
+    50% { transform: translateX(-50%) scale(1.18) rotate(6deg); } }
+  #timebar { position: absolute; left: 50%; bottom: calc(130px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); width: 74%; max-width: 420px; display: none; pointer-events: auto; }
+  #track { position: relative; height: 34px; border-radius: 17px;
+    background: rgba(3,111,143,0.82); border: 2px solid rgba(255,248,220,0.72); overflow: hidden; }
+  #zone { position: absolute; top: 0; bottom: 0; background: rgba(88, 214, 120, 0.85); }
+  #marker { position: absolute; top: -2px; bottom: -2px; width: 6px; background: #fff;
+    border-radius: 3px; box-shadow: 0 0 8px #fff; }
+  #timelabel { text-align: center; color: #fff; font-weight: 800; font-size: 14px;
+    margin-bottom: 6px; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+  #toast { position: absolute; top: 34%; left: 50%; transform: translateX(-50%);
+    background: rgba(3,111,143,0.92); color: #fff8df; padding: 10px 20px; border-radius: 14px;
+    font-size: 15px; font-weight: 700; opacity: 0; transition: opacity 0.25s;
+    border: 1px solid rgba(255,255,255,0.2); white-space: nowrap; }
+  #card { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(0.9);
+    width: 84%; max-width: 340px; max-height: calc(100dvh - 32px); background: #fdf6e3; border-radius: 22px; padding: 20px 20px 18px;
+    text-align: center; display: none; pointer-events: auto; opacity: 0; transition: opacity 0.25s, transform 0.25s;
+    border: 4px solid #0b3548; box-shadow: 0 18px 50px rgba(0,0,0,0.5); }
+  #card.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #card h2 { font-size: 13px; letter-spacing: 0.22em; color: #b3541e; margin-bottom: 8px; }
+  #cardart { width: 100%; height: 128px; margin: 0 auto 10px; overflow: hidden;
+    border: 3px solid #0b3548; border-radius: 17px; background: #78ddde; }
+  #cardart svg { display: block; width: 100%; height: 100%; }
+  #cardname { font-size: 26px; font-weight: 900; color: #0b3548; margin-bottom: 6px; }
+  @media (max-height: 560px) {
+    #card { padding: 14px 16px 13px; }
+    #cardart { height: 92px; margin-bottom: 7px; }
+    #cardname { font-size: 22px; }
+    #cardhint { margin-top: 8px; }
+  }
+  /* Rotation is handled live in JS; these layout states keep every control clear of
+     the safe areas and reflow the fishing UI instead of merely shrinking the canvas. */
+  body[data-orientation="portrait"] #mapPanel { width: clamp(96px, 26vw, 112px); height: clamp(96px, 26vw, 112px); }
+  body[data-orientation="portrait"] #spotPanel { width: min(152px, calc(100vw - 84px)); }
+  body[data-orientation="portrait"] #mapPanel.expanded {
+    width: min(88vw, 430px); height: min(72vh, calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  body[data-orientation="landscape"] #settingsBtn { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); width: 44px; height: 44px; }
+  body[data-orientation="landscape"] #settingsPanel { top: calc(60px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); max-height: calc(var(--app-height, 100dvh) - 72px); overflow-y: auto; }
+  body[data-orientation="landscape"] #mapPanel { top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); width: 90px; height: 90px; }
+  body[data-orientation="landscape"] #spotPanel { top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); width: 146px; min-height: 90px; padding: 9px 11px 8px; }
+  body[data-orientation="landscape"] #mapPanel.expanded {
+    top: calc(88px + env(safe-area-inset-top)); right: 50%; flex-direction: row;
+    width: min(88vw, 620px); height: min(68vh, calc(100dvh - 74px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  body[data-orientation="landscape"] #mapPanel.expanded #mapStage { min-width: 280px; min-height: 0; }
+  body[data-orientation="landscape"] #mapPanel.expanded #mapFooter { width: min(190px, 36%); justify-content: space-between;
+    border-top: 0; border-left: 2px solid rgba(220,252,239,.34); padding: 11px 10px 13px; }
+  body[data-orientation="lands
