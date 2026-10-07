@@ -1232,4 +1232,809 @@ function whaleSong(pan) {
     const o2 = AC.createOscillator(), g2 = AC.createGain();
     o2.type = 'sine';
     o2.frequency.setValueAtTime(f0 * 0.5, s);
-    o2.frequency.exponentialRampToValueAtTime(f1 *
+    o2.frequency.exponentialRampToValueAtTime(f1 * 0.5, s + d);
+    g2.gain.setValueAtTime(0.0001, s);
+    g2.gain.exponentialRampToValueAtTime(0.055, s + d * 0.32);
+    g2.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    o2.connect(g2); g2.connect(out); o2.start(s); o2.stop(s + d + 0.05);
+    s += d + 0.7;
+  }
+  return true;
+}
+function turtleBreath(pan) {
+  const out = wildOut('turtle', pan); if (!out) return false;
+  // One soft exhale puff, band-passed noise with a breath-shaped envelope.
+  const dur = 0.4, t0 = AC.currentTime;
+  const n = Math.floor(AC.sampleRate * dur);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 850; f.Q.value = 0.8;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.20, t0 + 0.10);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(out); src.start(t0);
+  return true;
+}
+function schoolSplash(pan) {
+  const out = wildOut('school', pan); if (!out) return false;
+  // A few tiny surface pops, high and quiet.
+  const t0 = AC.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const s = t0 + i * 0.09 + Math.random() * 0.05;
+    const dur = 0.09, n = Math.floor(AC.sampleRate * dur);
+    const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+    for (let j = 0; j < n; j++) ch[j] = (Math.random() * 2 - 1) * (1 - j / n);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1600;
+    const g = AC.createGain(); g.gain.value = 0.10 - i * 0.02;
+    src.connect(f); f.connect(g); g.connect(out); src.start(s);
+  }
+  return true;
+}
+function beastGroan(pan, type) {
+  const out = wildOut('beast', pan); if (!out) return false;
+  // A low groan that stays under the storm bed: filtered saw plus sub sine,
+  // pitch and length set by which beast is out there.
+  const t0 = AC.currentTime;
+  const base = type === 'leviathan' ? 38 : type === 'kraken' ? 44 : type === 'serpent' ? 72 : 52;
+  const dur = type === 'serpent' ? 1.6 : 2.6;
+  const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * 1.25, t0);
+  o.frequency.exponentialRampToValueAtTime(base * 0.8, t0 + dur);
+  f.type = 'lowpass'; f.frequency.value = 170; f.Q.value = 2;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.20, t0 + dur * 0.35);
+  g.gain.exponentialRampToValueAtTime(0.12, t0 + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.18, t0 + dur * 0.75);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(f); f.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+  const o2 = AC.createOscillator(), g2 = AC.createGain();
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(base * 0.6, t0);
+  o2.frequency.exponentialRampToValueAtTime(base * 0.4, t0 + dur);
+  g2.gain.setValueAtTime(0.0001, t0);
+  g2.gain.exponentialRampToValueAtTime(0.10, t0 + dur * 0.35);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o2.connect(g2); g2.connect(out); o2.start(t0); o2.stop(t0 + dur + 0.05);
+  return true;
+}
+function fireWildlifeCall(key) {
+  if (!AC || muted || !wildlifeBus) return false;
+  if (wildlifeVoices >= WILDLIFE_VOICE_CAP) return false;
+  const st = wildlifeState[key];
+  let ok = false;
+  if (key === 'gull') { gullCry(st.pan, wildlifeNodes.gull); ok = true; }
+  else if (key === 'petrel') ok = petrelCall(st.pan);
+  else if (key === 'dolphin') ok = dolphinCall(st.pan);
+  else if (key === 'whale') ok = whaleSong(st.pan);
+  else if (key === 'turtle') ok = turtleBreath(st.pan);
+  else if (key === 'school') ok = schoolSplash(st.pan);
+  else if (key === 'beast') ok = beastGroan(st.pan, st.type);
+  if (ok) {
+    wildlifeVoices++;
+    wildlifeStats[key].calls++;
+    wildlifeStats[key].lastAt = T;
+    const dur = WILDLIFE_CALL_DUR[key] || 1;
+    setTimeout(() => { wildlifeVoices = Math.max(0, wildlifeVoices - 1); }, Math.round(dur * 1000));
+  }
+  return ok;
+}
+/* Nearest-instance distance, near-count and bearing per species, written into
+   the preallocated state records. Reads live creature state only. */
+function computeWildlifeProximity() {
+  let st = wildlifeState.gull;
+  st.dist = Infinity; st.count = 0;
+  for (const g of gulls) {
+    const a = g.a + T * g.v;
+    const x = g.home.x + Math.cos(a) * g.r, z = g.home.z + Math.sin(a) * g.r;
+    const d = dist2(boat.x, boat.z, x, z);
+    if (d < WILDLIFE.gull.range) st.count++;
+    if (d < st.dist) { st.dist = d; st.x = x; st.z = z; }
+  }
+  st = wildlifeState.petrel;
+  st.dist = Infinity; st.count = 0;
+  for (const b of calmBirds) {
+    const d = dist2(boat.x, boat.z, b.x, b.z);
+    if (d < WILDLIFE.petrel.range) st.count++;
+    if (d < st.dist) { st.dist = d; st.x = b.x; st.z = b.z; }
+  }
+  st = wildlifeState.dolphin;
+  st.dist = Infinity; st.count = 0;
+  if (dolphinVisit.active) {
+    const fx = Math.sin(boat.heading), fz = Math.cos(boat.heading);
+    const rx = Math.cos(boat.heading), rz = -Math.sin(boat.heading);
+    for (let i = 0; i < 3; i++) {
+      const side = dolphinVisit.side * (2.6 + i * 1.2), ahead = 2.8 - i * 2.2;
+      const x = boat.x + fx * ahead + rx * side, z = boat.z + fz * ahead + rz * side;
+      const d = dist2(boat.x, boat.z, x, z);
+      st.count++;
+      if (d < st.dist) { st.dist = d; st.x = x; st.z = z; }
+    }
+  }
+  st = wildlifeState.whale;
+  st.dist = Infinity; st.count = 0;
+  if (whaleVisit.active) {
+    st.dist = dist2(boat.x, boat.z, whaleVisit.x, whaleVisit.z);
+    st.count = 1; st.x = whaleVisit.x; st.z = whaleVisit.z;
+  }
+  st = wildlifeState.turtle;
+  st.dist = Infinity; st.count = 0;
+  for (const t of calmTurtles) {
+    if (!t.active) continue;
+    const d = dist2(boat.x, boat.z, t.x, t.z);
+    st.count++;
+    if (d < st.dist) { st.dist = d; st.x = t.x; st.z = t.z; }
+  }
+  st = wildlifeState.school;
+  st.dist = Infinity; st.count = 0; st.kissDist = Infinity;
+  for (const school of fishSchools) {
+    for (const m of school.members) {
+      const d = dist2(boat.x, boat.z, m.x, m.z);
+      if (d < WILDLIFE.school.range) st.count++;
+      if (d < st.dist) { st.dist = d; st.x = m.x; st.z = m.z; }
+      if (m.depthKick > 0.3 && d < st.kissDist) st.kissDist = d;
+    }
+  }
+  st = wildlifeState.beast;
+  st.dist = Infinity; st.count = 0; st.type = null;
+  for (const cell of weatherCells) {
+    const b = cell.beast;
+    // Roaming and hunting beasts voice; one that has disengaged (retreat) or
+    // is on the tug (grip) goes quiet — the impact sound owns that moment.
+    if (!b || b.mode === 'retreat' || b.mode === 'grip') continue;
+    const d = dist2(boat.x, boat.z, b.x, b.z);
+    st.count++;
+    if (d < st.dist) { st.dist = d; st.x = b.x; st.z = b.z; st.type = b.type; }
+  }
+  // Stereo bearing from the tug's heading: ahead is centre, abeam is hard pan.
+  const cosH = Math.cos(boat.heading), sinH = Math.sin(boat.heading);
+  for (const key of Object.keys(WILDLIFE)) {
+    const s = wildlifeState[key];
+    s.pan = isFinite(s.dist) && s.dist > 0.001 ?
+      clamp(((s.x - boat.x) * cosH - (s.z - boat.z) * sinH) / s.dist, -1, 1) * 0.8 : 0;
+  }
+}
+function updateWildlifeAudio(dt, inCutscene) {
+  if (!AC || !wildlifeBus) return;
+  computeWildlifeProximity();
+  // Storm ducking: bright voices pull well down as the local storm builds;
+  // whale song and beast lows keep most of their level underneath it.
+  const brightDuck = (1 - clamp(stormIntensity * 0.9, 0, 0.85)) * (inCutscene ? 0.25 : 1);
+  const lowDuck = (1 - stormIntensity * 0.30) * (inCutscene ? 0.4 : 1);
+  // daynight.1: after dark the whale's song carries further and a touch
+  // louder, while the birds call less often. Beasts are unchanged.
+  const whaleRangeMul = 1 + DN.night * 0.55;
+  const whaleLevelMul = 1 + DN.night * 0.35;
+  const birdRateMul = 1 - DN.night * 0.60;
+  const now = AC.currentTime;
+  for (const key of Object.keys(WILDLIFE)) {
+    const cfg = WILDLIFE[key], st = wildlifeState[key];
+    const duck = (key === 'whale' || key === 'beast') ? lowDuck : brightDuck;
+    const nightLevel = key === 'whale' ? whaleLevelMul : 1;
+    const prox = key === 'whale' ? proximity01(st.dist / whaleRangeMul, cfg) : proximity01(st.dist, cfg);
+    st.target = prox * cfg.max * duck * nightLevel;
+    st.gain += (st.target - st.gain) * (1 - Math.exp(-dt * 5));
+    if (st.target === 0 && st.gain < 0.0005) st.gain = 0;
+    const node = wildlifeNodes[key];
+    if (node) node.gain.setTargetAtTime(st.gain, now, 0.12);
+    if (cfg.timerMax > 0) {
+      // More neighbours, slightly chattier — loosely tied to the near-count.
+      // Bird call clocks run slower at night (birdRateMul), so the same
+      // birds fall quieter after dark without touching their gain curve.
+      const rateMul = (key === 'gull' || key === 'petrel') ? birdRateMul : 1;
+      st.timer -= dt * rateMul * (1 + 0.3 * Math.min(Math.max(st.count - 1, 0), 4));
+      if (st.timer <= 0) {
+        st.timer = rand(cfg.timerMin, cfg.timerMax);
+        if (st.gain > 0.03 && !muted) fireWildlifeCall(key);
+      }
+    }
+  }
+  // Turtle breaths are event-tied: a soft puff as a surfaced turtle breathes,
+  // only while it is up and close.
+  for (const t of calmTurtles) {
+    if (!t.active) { t._wb = 0.3; continue; }
+    t._wb = (t._wb == null ? rand(0.3, 1.0) : t._wb - dt);
+    if (t._wb <= 0) {
+      t._wb = rand(3.5, 6.5);
+      if (wildlifeState.turtle.gain > 0.03 && !muted) fireWildlifeCall('turtle');
+    }
+  }
+  // School splashes ride the surface-kiss event (depthKick marks a member
+  // that just broke the surface), throttled so a school pops, not fizzes.
+  schoolSplashCooldown -= dt;
+  if (schoolSplashCooldown <= 0 && wildlifeState.school.kissDist < WILDLIFE.school.range &&
+      wildlifeState.school.gain > 0.02 && !muted) {
+    if (fireWildlifeCall('school')) schoolSplashCooldown = 1.4;
+    else schoolSplashCooldown = 0.4;
+  }
+}
+function updateAudio(dt) {
+  if (!AC || !G.started) return;
+  const now = AC.currentTime;
+  const move = clamp(Math.abs(boat.speed) / 7, 0, 1);
+  const throttle = driveThrottle;
+  const power = Math.max(move, throttle * 0.72);
+  const inSpoutCutscene = typeof waterspoutHazard !== 'undefined' && waterspoutHazard.phase !== 'idle';
+  if (engineGain) engineGain.gain.setTargetAtTime(inSpoutCutscene ? 0.008 : 0.060 + power * 0.105, now, 0.12);
+  if (engineLow) engineLow.frequency.setTargetAtTime(42 + power * 28, now, 0.18);
+  if (engineHigh) engineHigh.frequency.setTargetAtTime(84 + power * 56, now, 0.18);
+  if (enginePulse) enginePulse.frequency.setTargetAtTime(1.5 + power * 1.25, now, 0.24);
+  if (windGain) windGain.gain.setTargetAtTime(inSpoutCutscene ? 0.014 : 0.034 + move * 0.018, now, 0.18);
+  if (windFilter) windFilter.frequency.setTargetAtTime(680 + move * 260, now, 0.8);
+  if (waterGain) waterGain.gain.setTargetAtTime(inSpoutCutscene ? 0.19 : 0.050 + move * 0.065, now, 0.16);
+  if (waterFilter) waterFilter.frequency.setTargetAtTime(inSpoutCutscene ? 1180 : 540 + move * 420, now, 0.18);
+  if (musicGain) musicGain.gain.setTargetAtTime(inSpoutCutscene ? 0.045 : 0.38, now, 0.18);
+  const weather = weatherAtBoat();
+  if (rainGain) rainGain.gain.setTargetAtTime(inSpoutCutscene ? 0.055 : weather.rain * 0.23, now, 0.24);
+  if (rainFilter) rainFilter.frequency.setTargetAtTime(3000 + weather.rain * 2600, now, 0.5);
+  scheduleMusic();
+  updateWildlifeAudio(dt, inSpoutCutscene);
+}
+function thunderRumble(intensity, delay) {
+  if (!AC || muted || intensity <= 0) return;
+  const t0 = AC.currentTime + (delay || 0);
+  const duration = 1.25 + intensity * 2.35;
+  const osc = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(58, t0); osc.frequency.exponentialRampToValueAtTime(31, t0 + duration);
+  f.type = 'lowpass'; f.frequency.value = 150;
+  // Nearby strikes carry a full low-frequency crack; distant strikes inside the
+  // same cell remain restrained. Storms elsewhere in the atoll never call this.
+  const rumbleVolume = intensity * (0.045 + intensity * 0.175);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(rumbleVolume, t0 + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(f); f.connect(g); g.connect(sfxGain || masterGain); osc.start(t0); osc.stop(t0 + duration + 0.05);
+  const n = Math.floor(AC.sampleRate * duration);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  let brown = 0;
+  for (let i = 0; i < n; i++) { brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.08; ch[i] = brown; }
+  const src = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain();
+  src.buffer = buf; nf.type = 'lowpass'; nf.frequency.value = 240;
+  ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.16 * intensity, t0 + 0.12);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  src.connect(nf); nf.connect(ng); ng.connect(sfxGain || masterGain); src.start(t0);
+}
+function waterspoutCutsceneSound() {
+  if (!AC || muted) return;
+  const t0 = AC.currentTime;
+  const duration = 3.45;
+  const n = Math.floor(AC.sampleRate * duration);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  let brown = 0;
+  for (let i = 0; i < n; i++) {
+    brown = brown * .965 + (Math.random() * 2 - 1) * .14;
+    ch[i] = clamp(brown, -1, 1);
+  }
+  const src = AC.createBufferSource(), band = AC.createBiquadFilter(), low = AC.createBiquadFilter(), gain = AC.createGain();
+  src.buffer = buf;
+  band.type = 'bandpass'; band.frequency.setValueAtTime(420, t0); band.frequency.exponentialRampToValueAtTime(1380, t0 + 1.6); band.Q.value = .48;
+  low.type = 'lowpass'; low.frequency.value = 2600;
+  gain.gain.setValueAtTime(.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(.34, t0 + .22);
+  gain.gain.setValueAtTime(.34, t0 + 1.45);
+  gain.gain.exponentialRampToValueAtTime(.14, t0 + 2.25);
+  gain.gain.exponentialRampToValueAtTime(.0001, t0 + duration);
+  src.connect(band); band.connect(low); low.connect(gain); gain.connect(sfxGain || masterGain); src.start(t0);
+  // A low rising tone makes the upward pull legible without adding another visual effect.
+  const lift = AC.createOscillator(), liftGain = AC.createGain();
+  lift.type = 'sine'; lift.frequency.setValueAtTime(56, t0); lift.frequency.exponentialRampToValueAtTime(172, t0 + 1.75);
+  liftGain.gain.setValueAtTime(.0001, t0); liftGain.gain.exponentialRampToValueAtTime(.10, t0 + .18);
+  liftGain.gain.exponentialRampToValueAtTime(.0001, t0 + 1.92);
+  lift.connect(liftGain); liftGain.connect(sfxGain || masterGain); lift.start(t0); lift.stop(t0 + 1.96);
+}
+function cashRegisterSound() {
+  if (!AC || muted) return;
+  const now = AC.currentTime;
+  // A compact wooden drawer thunk followed by two bright, slightly detuned brass bells.
+  const thump = AC.createOscillator(), thumpGain = AC.createGain();
+  thump.type = 'square';
+  thump.frequency.setValueAtTime(128, now);
+  thump.frequency.exponentialRampToValueAtTime(62, now + 0.13);
+  thumpGain.gain.setValueAtTime(0.15, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  thump.connect(thumpGain); thumpGain.connect(sfxGain || masterGain);
+  thump.start(now); thump.stop(now + 0.18);
+  noiseBurst(0.075, 1250, 0.17);
+  [1320, 1760].forEach((frequency, i) => {
+    const start = now + 0.07 + i * 0.045;
+    const bell = AC.createOscillator(), overtone = AC.createOscillator();
+    const bellGain = AC.createGain(), shimmer = AC.createGain();
+    bell.type = 'sine'; bell.frequency.value = frequency;
+    overtone.type = 'sine'; overtone.frequency.value = frequency * 2.53;
+    bellGain.gain.setValueAtTime(0.0001, start);
+    bellGain.gain.exponentialRampToValueAtTime(0.17 - i * 0.025, start + 0.012);
+    bellGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.62);
+    shimmer.gain.value = 0.26;
+    bell.connect(bellGain); overtone.connect(shimmer); shimmer.connect(bellGain);
+    bellGain.connect(sfxGain || masterGain);
+    bell.start(start); overtone.start(start); bell.stop(start + 0.66); overtone.stop(start + 0.66);
+  });
+}
+const sfx = {
+  splash() { noiseBurst(0.35, 900, 0.36); },
+  bite() { tone(660, 0.09, 'square', 0.12); tone(880, 0.12, 'square', 0.12, 0.09); },
+  catch_() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.18, i * 0.09)); },
+  cash() { cashRegisterSound(); },
+  fail() { tone(300, 0.2, 'sawtooth', 0.08); tone(180, 0.3, 'sawtooth', 0.08, 0.12); },
+  cast() { noiseBurst(0.2, 2400, 0.18); },
+  ui() { tone(520, 0.06, 'triangle', 0.10); }
+};
+
+/* ================= GL boot ================= */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+if (!gl) { document.body.innerHTML = '<p style="color:#fff;padding:40px">WebGL is not available on this device.</p>'; }
+gl.disable(gl.CULL_FACE);
+gl.enable(gl.DEPTH_TEST);
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link failed');
+  return p;
+}
+
+'use strict';
+/* ================= math ================= */
+function compose(out, px, py, pz, rx, ry, rz, sx, sy, sz) {
+  const cx = Math.cos(rx), sx_ = Math.sin(rx);
+  const cy = Math.cos(ry), sy_ = Math.sin(ry);
+  const cz = Math.cos(rz), sz_ = Math.sin(rz);
+  const r00 = cy * cz + sy_ * sx_ * sz_, r01 = -cy * sz_ + sy_ * sx_ * cz, r02 = sy_ * cx;
+  const r10 = cx * sz_, r11 = cx * cz, r12 = -sx_;
+  const r20 = -sy_ * cz + cy * sx_ * sz_, r21 = sy_ * sz_ + cy * sx_ * cz, r22 = cy * cx;
+  out[0] = r00 * sx; out[1] = r10 * sx; out[2] = r20 * sx; out[3] = 0;
+  out[4] = r01 * sy; out[5] = r11 * sy; out[6] = r21 * sy; out[7] = 0;
+  out[8] = r02 * sz; out[9] = r12 * sz; out[10] = r22 * sz; out[11] = 0;
+  out[12] = px; out[13] = py; out[14] = pz; out[15] = 1;
+  return out;
+}
+function normalMat(out, m) {
+  const a = m[0], b = m[4], c = m[8];
+  const d = m[1], e = m[5], f = m[9];
+  const g = m[2], h = m[6], i = m[10];
+  const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g;
+  const det = a * A + b * B + c * C, id = 1 / (det || 1);
+  out[0] = A * id; out[1] = (c * h - b * i) * id; out[2] = (b * f - c * e) * id;
+  out[3] = B * id; out[4] = (a * i - c * g) * id; out[5] = (c * d - a * f) * id;
+  out[6] = C * id; out[7] = (b * g - a * h) * id; out[8] = (a * e - b * d) * id;
+  return out;
+}
+function perspective(out, fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  out[0] = f / aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+  out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+  out[8] = 0; out[9] = 0; out[10] = (far + near) * nf; out[11] = -1;
+  out[12] = 0; out[13] = 0; out[14] = 2 * far * near * nf; out[15] = 0;
+  return out;
+}
+function lookAt(out, eye, c, up) {
+  let zx = eye[0] - c[0], zy = eye[1] - c[1], zz = eye[2] - c[2];
+  let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+  out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+  out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+  out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+  out[15] = 1;
+  return out;
+}
+function mul44(out, a, b) {
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+    out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return out;
+}
+
+/* ================= shaders ================= */
+const CEL_VS = `
+precision mediump float;
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
+uniform mat4 uMVP; uniform mat4 uModel; uniform mat3 uNMat;
+uniform vec3 uCam; uniform vec3 uSun;
+varying vec3 vCol; varying vec3 vWorld; varying vec3 vNor; varying float vBand; varying float vSpec; varying float vRim; varying float vFog;
+void main(){
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  gl_Position = uMVP * vec4(aPos, 1.0);
+  vWorld = wp.xyz;
+  vec3 N = normalize(uNMat * aNor);
+  vNor = N;
+  vec3 L = normalize(uSun);
+  float ndl = dot(N, L);
+  float b = ndl > 0.72 ? 1.0 : (ndl > 0.32 ? 0.62 : (ndl > -0.15 ? 0.38 : 0.2));
+  vec3 V = normalize(uCam - wp.xyz);
+  vec3 H = normalize(L + V);
+  float sp = pow(max(dot(N, H), 0.0), 42.0);
+  vSpec = smoothstep(0.55, 0.95, sp);
+  vRim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  vBand = b; vCol = aCol; vFog = distance(uCam, wp.xyz);
+}`;
+const CEL_FS = `
+precision mediump float;
+varying vec3 vCol; varying vec3 vWorld; varying vec3 vNor; varying float vBand; varying float vSpec; varying float vRim; varying float vFog;
+uniform vec3 uFog; uniform vec3 uRimC; uniform float uStorm; uniform float uHurricane;
+uniform vec3 uLampPos; uniform float uLamp; uniform vec3 uDayCol;
+void main(){
+  vec3 c = vCol * (0.56 + 0.48 * vBand);
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(lum), c, 0.94);
+  c += vec3(1.0, 0.91, 0.67) * vSpec * 0.24;
+  c += uRimC * vRim * 0.18;
+  // Storm cover drains warm ambient light from every solid in the world.
+  vec3 stormLit = c * vec3(0.34, 0.46, 0.50);
+  c = mix(c, stormLit, smoothstep(0.0, 1.0, uStorm) * 0.82);
+  c = mix(c, c * vec3(0.52, 0.56, 0.58), uHurricane * 0.66);
+  // Time of day (daynight.1): one CPU-baked colour multiplier, exactly 1 at
+  // noon, warm gold at the horizons, deep blue at night. It multiplies the
+  // storm grade rather than replacing it, so storm × time-of-day compose.
+  c *= uDayCol;
+  // External storm lamp: a warm point light anchored just above the cabin-roof
+  // beacon fixture, outside the hull. Only surfaces that face the fixture catch
+  // it, so the cabin top, roof and deck light from above while the hull and
+  // cabin interior never glow from inside. uLamp is exactly 0 in clear weather.
+  if (uLamp > 0.001) {
+    vec3 lampVec = uLampPos - vWorld;
+    float lampDist = length(lampVec);
+    float lampFacing = max(dot(normalize(vNor), lampVec / max(lampDist, 0.001)), 0.0);
+    // Hurricane headroom (cel-waves.4): with the hurricane dial up the lamp
+    // throws a little farther across the cabin and deck and burns brighter;
+    // at uHurricane 0 this is the .3 falloff and gain exactly.
+    float lampAtt = 1.0 / (1.0 + lampDist * lampDist * mix(0.22, 0.14, uHurricane));
+    c += vec3(1.0, 0.60, 0.27) * (lampFacing * lampAtt * uLamp * 1.35 * (1.0 + uHurricane * 0.5));
+  }
+  float fogNear = mix(28.0, 6.0, uHurricane);
+  float fogFar = mix(92.0, 23.0, uHurricane);
+  float fog = smoothstep(fogNear, fogFar, vFog);
+  vec3 stormFog = mix(uFog, vec3(0.035, 0.095, 0.12), uStorm);
+  stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.72);
+  c = mix(c, stormFog, fog * mix(0.78, 0.94, uHurricane));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+/* Creature fragment shader: the cel model plus the per-vertex alpha the
+   creature vertex shader fades toward fin free edges (1.0 everywhere on
+   bodies and eyes), so fins read as thin translucent membranes with the
+   colour mixed toward whatever swims behind them, while bodies stay opaque. */
+const CREATURE_FS = CEL_FS
+  .replace('varying vec3 vCol;', 'varying vec3 vCol; varying float vAlpha;')
+  .replace('gl_FragColor = vec4(c, 1.0);', 'gl_FragColor = vec4(c, vAlpha);');
+const FLAG_VS = `
+precision mediump float;
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
+uniform mat4 uMVP; uniform mat4 uModel; uniform mat3 uNMat;
+uniform vec3 uCam; uniform vec3 uSun; uniform float uTime;
+varying vec3 vCol; varying float vBand; varying float vSpec; varying float vRim; varying float vFog;
+void main(){
+  vec3 p = aPos;
+  float u = clamp(p.z / 0.78, 0.0, 1.0);
+  float reach = pow(u, 1.28);
+  float travel = sin(u * 8.8 - uTime * 5.4);
+  float flutter = sin(u * 19.0 - uTime * 8.6 + p.y * 5.0);
+  p.x += reach * (travel * 0.075 + flutter * 0.022);
+  p.y += reach * (sin(u * 11.0 - uTime * 4.1) * 0.018 + flutter * 0.008);
+  vec4 wp = uModel * vec4(p, 1.0);
+  gl_Position = uMVP * vec4(p, 1.0);
+  float slope = reach * (cos(u * 8.8 - uTime * 5.4) * 0.68 + cos(u * 19.0 - uTime * 8.6 + p.y * 5.0) * 0.30);
+  vec3 N = normalize(uNMat * normalize(vec3(1.0, 0.03 * flutter, -slope)));
+  vec3 L = normalize(uSun);
+  float ndl = abs(dot(N, L));
+  float b = ndl > 0.72 ? 1.0 : (ndl > 0.32 ? 0.62 : 0.38);
+  vec3 V = normalize(uCam - wp.xyz);
+  vec3 H = normalize(L + V);
+  float sp = pow(abs(dot(N, H)), 28.0);
+  vSpec = smoothstep(0.60, 0.96, sp);
+  vRim = pow(1.0 - abs(dot(N, V)), 2.4);
+  vBand = b; vCol = aCol; vFog = distance(uCam, wp.xyz);
+}`;
+const FLAG_FS = `
+precision mediump float;
+varying vec3 vCol; varying float vBand; varying float vSpec; varying float vRim; varying float vFog;
+uniform vec3 uFog; uniform vec3 uRimC; uniform float uStorm; uniform float uHurricane;
+uniform vec3 uDayCol;
+void main(){
+  vec3 c = vCol * (0.46 + 0.50 * vBand);
+  c += vec3(0.82, 0.86, 0.84) * vSpec * 0.16;
+  c += uRimC * vRim * 0.16;
+  c = mix(c, c * vec3(0.34, 0.46, 0.50), uStorm * 0.82);
+  c = mix(c, c * vec3(0.52, 0.56, 0.58), uHurricane * 0.6);
+  c *= uDayCol; // daynight.1: same time-of-day grade as CEL_FS
+  vec3 stormFog = mix(uFog, vec3(0.035, 0.095, 0.12), uStorm);
+  stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.72);
+  c = mix(c, stormFog, smoothstep(mix(18.0, 6.0, uHurricane), mix(68.0, 21.0, uHurricane), vFog) * 0.96);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+/* Creature shader: the cel model plus skeletonless vertex life. A travelling
+   wave runs head-to-tail weighted by aux.x (after the fish-school swim design
+   in ghibli-threejs, MIT), the body bends into turns, pectoral fins
+   flutter and tuck while darting, eyes blink and glance by scaling/shifting
+   the eye vertices toward uEyeY (ghibli-threejs's skeletonless technique), and
+   kraken arms curl progressively toward their tips with a slow lagging wave
+   (after the octopus in caustic-volume, MIT). All weights default to zero, so a
+   creature with no swim uniforms renders exactly like the plain cel mesh. */
+const CREATURE_VS = `
+precision mediump float;
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol; attribute vec3 aAux;
+uniform mat4 uMVP; uniform mat4 uModel; uniform mat3 uNMat;
+uniform vec3 uCam; uniform vec3 uSun;
+uniform float uTime; uniform float uPhase;
+uniform vec4 uSwim;
+uniform vec3 uFace;
+uniform float uEyeY;
+uniform vec2 uCurl;
+uniform float uVert;
+uniform float uWing;
+uniform vec3 uWingJoints;
+uniform vec3 uWingCtl;
+varying vec3 vCol; varying vec3 vWorld; varying vec3 vNor; varying float vBand; varying float vSpec; varying float vRim; varying float vFog; varying float vAlpha;
+void main(){
+  vec3 p = aPos;
+  float waveW = aAux.x;
+  float finW = aAux.y;
+  float eyeW = aAux.z;
+  float freq = uSwim.x;
+  float wob = sin(uPhase + uTime * freq - p.z * 5.2) * uSwim.y * waveW;
+  p.x += wob * (1.0 - uVert);
+  p.y += wob * uVert;
+  float behind = clamp(0.45 - p.z, 0.0, 1.6);
+  p.x += uSwim.z * behind * behind * 0.42 * (1.0 - uVert * 0.55);
+  // Gill breathing (models pass): a slow, subtle swell around the head end of
+  // the spine weight, so the front of the body breathes as one surface.
+  float gill = pow(1.0 - waveW, 2.0) * (1.0 - eyeW);
+  float br = 0.030 * sin(uTime * 2.3 + uPhase * 1.7) * gill;
+  p.x *= 1.0 + br;
+  p.y *= 1.0 + br * 0.6;
+  // Fin flutter lags toward the free edge: the phase trails finW, so a fin
+  // ripples root-to-tip instead of flapping as one rigid sheet; the same
+  // graded weight fades the fin alpha out at the edge (vAlpha below).
+  float flap = sin(uTime * freq * 1.6 + uPhase + 1.2 - finW * 0.85);
+  p.y += flap * 0.05 * finW * (1.0 - uSwim.w * 0.65) * (1.0 - uWing);
+  p.x -= sign(p.x) * uSwim.w * 0.05 * finW;
+  vAlpha = 1.0 - 0.40 * finW * finW;
+  // Bird wings (animals.3): aux.x is the span weight (root 0 -> tip 1) and
+  // aux.y the chord weight (leading 0 -> trailing 1). The CPU pose supplies
+  // three joint angles (shoulder, wrist, tip); graded smoothstep weights
+  // phase the bend along the panel so the wing ripples root->tip through
+  // the stroke instead of hinging as one rigid triangle. uWingCtl carries
+  // (primary twist, feather-fan spread, upstroke wrist fold), all zero in
+  // glide. Wings stay essentially opaque: this overrides the fin fade.
+  if (uWing > 0.5) {
+    float wu = waveW;
+    float wv = finW;
+    float wr = smoothstep(0.0, 0.30, wu);
+    float ww = smoothstep(0.38, 0.66, wu);
+    float wt = smoothstep(0.68, 1.0, wu);
+    float bend = uWingJoints.x * wr + uWingJoints.y * ww + uWingJoints.z * wt;
+    float spanDist = abs(p.x);
+    p.y += sin(bend) * spanDist;
+    p.z -= (1.0 - cos(bend)) * spanDist * 0.35;
+    // Upstroke: the wrist folds the outer panel back and down a touch.
+    p.z -= uWingCtl.z * ww * spanDist * 0.30;
+    p.y -= uWingCtl.z * ww * spanDist * 0.10;
+    // Primaries twist around the span axis and fan open toward the tip.
+    p.y += (wv - 0.35) * uWingCtl.x * wt * 0.34;
+    p.z -= uWingCtl.y * wt * wv * wv * 0.20;
+    p.x += sign(p.x) * uWingCtl.y * wt * wv * 0.05;
+    vAlpha = 0.99;
+  }
+  if (uCurl.y > 0.5) {
+    float cw = waveW * waveW;
+    float ang = (uCurl.x * 1.15 * cw + sin(uTime * 1.05 + uPhase - waveW * 2.6) * 0.16 * waveW) * uCurl.y;
+    float ca = cos(ang), sa = sin(ang);
+    float y0 = p.y, z0 = p.z;
+    p.y = y0 * ca + z0 * sa;
+    p.z = -y0 * sa + z0 * ca;
+  }
+  if (eyeW > 0.5) {
+    p.y = mix(p.y, uEyeY, uFace.x * 0.88);
+    p.x += uFace.y;
+    p.z += uFace.z;
+  }
+  vec4 wp = uModel * vec4(p, 1.0);
+  gl_Position = uMVP * vec4(p, 1.0);
+  vWorld = wp.xyz;
+  vec3 N = normalize(uNMat * aNor);
+  vNor = N;
+  vec3 L = normalize(uSun);
+  float ndl = dot(N, L);
+  float b = ndl > 0.72 ? 1.0 : (ndl > 0.32 ? 0.62 : (ndl > -0.15 ? 0.38 : 0.2));
+  vec3 V = normalize(uCam - wp.xyz);
+  vec3 H = normalize(L + V);
+  float sp = pow(max(dot(N, H), 0.0), 42.0);
+  vSpec = smoothstep(0.55, 0.95, sp);
+  vRim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  vBand = b; vCol = aCol; vFog = distance(uCam, wp.xyz);
+}`;
+const WATER_VS = `
+precision mediump float;
+attribute vec3 aPos;
+uniform mat4 uMVP; uniform float uTime; uniform float uStorm; uniform float uMonster; uniform float uEyewall; uniform vec3 uCam; uniform vec2 uOffset;
+uniform float uAmpSum; uniform vec2 uWind;
+varying vec3 vW; varying vec3 vN; varying float vFog; varying float vFoam; varying float vH;
+// Cel-shaded Gerstner spectrum: eight waves with irregular directions and
+// phases (mirrored CPU/GPU after endless-fishing, MIT). Amplitudes
+// grow from the existing storm dials, so calm water stays gentle while storm,
+// monster and eyewall seas get taller, steeper and choppier. The CPU evaluates
+// this exact sum in waveH(), so the tug rides the surface the player sees.
+// gerstner() returns the displaced position; nrmOut receives the analytic
+// normal and jacOut the horizontal-map Jacobian — the crest-compression cue
+// that dips toward zero where a crest starts to fold and break.
+vec3 gerstner(vec2 p, float t, out vec3 nrmOut, out float jacOut){
+  vec4 WA[8]; vec4 WB[8]; vec2 WD[8]; float WP[8];
+  WA[0] = vec4( 0.06928,  0.01727, 0.150, 1.00); WB[0] = vec4(0.51862, 0.9, 9.0, 5.0); WD[0] = vec2( 0.97030,  0.24192); WP[0] = 0.0;
+  WA[1] = vec4(-0.01965,  0.10111, 0.115, 0.95); WB[1] = vec4(0.62292, 1.1, 6.5, 4.2); WD[1] = vec2(-0.19081,  0.98163); WP[1] = 1.7;
+  WA[2] = vec4(-0.13019, -0.06634, 0.088, 0.90); WB[2] = vec4(0.74193, 1.4, 4.2, 3.4); WD[2] = vec2(-0.89101, -0.45399); WP[2] = 3.9;
+  WA[3] = vec4(-0.19383,  0.05926, 0.066, 0.85); WB[3] = vec4(0.87380, 1.8, 2.6, 2.6); WD[3] = vec2(-0.95630,  0.29237); WP[3] = 5.3;
+  WA[4] = vec4( 0.21224, -0.19110, 0.048, 0.80); WB[4] = vec4(1.03725, 2.3, 1.6, 1.9); WD[4] = vec2( 0.74314, -0.66913); WP[4] = 2.6;
+  WA[5] = vec4( 0.22078,  0.33997, 0.034, 0.75); WB[5] = vec4(1.23574, 2.8, 1.0, 1.3); WD[5] = vec2( 0.54464,  0.83867); WP[5] = 4.4;
+  WA[6] = vec4(-0.13819, -0.55423, 0.023, 0.70); WB[6] = vec4(1.46689, 3.3, 0.6, 0.9); WD[6] = vec2(-0.24192, -0.97030); WP[6] = 0.8;
+  WA[7] = vec4(-0.56383,  0.60464, 0.015, 0.65); WB[7] = vec4(1.76477, 3.8, 0.4, 0.6); WD[7] = vec2(-0.68200,  0.73135); WP[7] = 5.9;
+  float sy = 0.0;
+  float cyx = 0.0, cyz = 0.0;
+  float sxx = 0.0, szz = 0.0, sxz = 0.0;
+  float dx = 0.0, dz = 0.0;
+  for (int i = 0; i < 8; i++){
+    float amp = WA[i].z * (1.0 + uStorm * WB[i].y + uMonster * WB[i].z + uEyewall * WB[i].w);
+    float f = WA[i].x * p.x + WA[i].y * p.y - WB[i].x * t + WP[i];
+    float sn = sin(f), cs = cos(f);
+    float qA = WA[i].w * amp;
+    sy += amp * sn;
+    dx += qA * WD[i].x * cs;
+    dz += qA * WD[i].y * cs;
+    cyx += amp * WA[i].x * cs;
+    cyz += amp * WA[i].y * cs;
+    sxx += qA * WA[i].x * WD[i].x * sn;
+    szz += qA * WA[i].y * WD[i].y * sn;
+    sxz += qA * WA[i].x * WD[i].y * sn;
+  }
+  vec3 Tx = vec3(1.0 - sxx, cyx, -sxz);
+  vec3 Tz = vec3(-sxz, cyz, 1.0 - szz);
+  nrmOut = normalize(cross(Tz, Tx));
+  jacOut = (1.0 - sxx) * (1.0 - szz) - sxz * sxz;
+  return vec3(p.x + dx, sy, p.y + dz);
+}
+float breakSignal(float jac, float hNorm){
+  // Folding crests lead; a plain height cue keeps ordinary storm caps present
+  // on the tallest tops. Calm water also computes this, but the fragment
+  // stage multiplies by the breaker dial, which is exactly zero there.
+  float fold = clamp((0.88 - jac) * 2.6, 0.0, 1.0);
+  float crest = smoothstep(0.30, 0.92, hNorm);
+  return clamp(fold * 0.95 + crest * 0.60, 0.0, 1.0) * smoothstep(-0.10, 0.30, hNorm);
+}
+void main(){
+  vec3 p = aPos;
+  p.xz += uOffset;
+  float t = uTime;
+  float ampNorm = max(uAmpSum, 0.001);
+  vec3 nrm; float jacNow;
+  vec3 pos = gerstner(p.xz, t, nrm, jacNow);
+  float hNorm = clamp(pos.y / ampNorm, -1.2, 1.2);
+  // Foam lingers: the breaking cue is also sampled a beat earlier and a step
+  // downwind, so white water outlives its crest, smears downwind and dissolves
+  // instead of blinking on and off with the wave top.
+  vec3 pastNrm; float jacPast;
+  vec3 pastPos = gerstner(p.xz - uWind * 1.6, t - 0.9, pastNrm, jacPast);
+  float pastH = clamp(pastPos.y / ampNorm, -1.2, 1.2);
+  vFoam = max(breakSignal(jacNow, hNorm), breakSignal(jacPast, pastH) * 0.7);
+  vN = nrm;
+  vW = pos;
+  vH = hNorm;
+  vFog = distance(uCam, pos);
+  gl_Position = uMVP * vec4(pos, 1.0);
+}`;
+const WATER_FS = `
+precision mediump float;
+uniform float uTime; uniform float uStorm; uniform float uBreaker; uniform float uMonster; uniform float uHurricane; uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uFog;
+uniform vec4 uIsl[20]; uniform vec4 uBoat;
+uniform vec3 uLampPos; uniform float uLamp;
+uniform vec2 uWind;
+uniform vec3 uDayCol; uniform vec3 uGlintCol; uniform float uGlintK; uniform float uSunAmt;
+varying vec3 vW; varying vec3 vN; varying float vFog; varying float vFoam; varying float vH;
+
+// Cel quantiser: snaps a 0..1 value into discrete painted steps. The soft
+// parameter widens the blend across each step edge; the caller grows it with
+// distance so far water keeps a whisper of softness and never shimmers.
+float quant(float v, float steps, float soft){
+  float f = clamp(v, 0.0, 1.0) * steps;
+  float i = floor(f);
+  float fr = f - i;
+  return (i + smoothstep(0.5 - soft, 0.5 + soft, fr)) / steps;
+}
+float whash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wnoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(whash(i), whash(i + vec2(1.0, 0.0)), u.x),
+             mix(whash(i + vec2(0.0, 1.0)), whash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// Small ripples live in the fragment shader, so highlights follow a continuous
+// normal field rather than a stippled colour texture. The storm terms are kept
+// low: in heavy seas the Gerstner normals carry the shape, and strong parallel
+// sine slopes here were what striped the old storm water into contour lines.
+vec2 detailSlope(vec2 p, float t){
+  vec2 s = vec2(0.0);
+  vec2 k1 = vec2(1.22, 0.37); float a1 = dot(p, k1) + t * 1.14;
+  vec2 k2 = vec2(-0.48, 1.56); float a2 = dot(p, k2) - t * 1.34;
+  vec2 k3 = vec2(2.36, -1.08); float a3 = dot(p, k3) + t * 1.82;
+  vec2 k4 = vec2(-2.92, -1.73); float a4 = dot(p, k4) - t * 2.08;
+  float chopScale = 1.0 + uStorm * 1.1;
+  s += k1 * (cos(a1) * 0.070 * chopScale);
+  s += k2 * (cos(a2) * 0.043 * chopScale);
+  s += k3 * (cos(a3) * 0.018 * chopScale);
+  s += k4 * (cos(a4) * 0.010 * chopScale);
+  s += vec2(0.86, -0.52) * cos(dot(p, vec2(0.86, -0.52)) + t * 2.32) * 0.045 * uStorm;
+  s += vec2(-1.18, -0.74) * cos(dot(p, vec2(-1.18, -0.74)) - t * 2.76) * 0.032 * uStorm;
+  s += vec2(0.62, -0.91) * cos(dot(p, vec2(0.62, -0.91)) + t * 2.65) * 0.070 * uMonster;
+  s += vec2(-1.42, -0.34) * cos(dot(p, vec2(-1.42, -0.34)) - t * 3.10) * 0.048 * uMonster;
+  return s;
+}
+// Stylised caustics: two voronoi-ish layers scroll in different directions and
+// multiply, so the light web keeps breaking and reforming instead of tiling.
+// Purely procedural — no textures, no seabed pass. The caller gates amplitude
+// and tint by the shore factor, so the web runs strongest on the sunlit shelves
+// and fades to a faint, cool shimmer across the open sea.
+vec2 causticHash(vec2 p){
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
+}
+float causticLayer(vec2 p, float t){
+  vec2 cell = floor(p);
+  vec2 frac = fract(p);
+  float f1 = 8.0;
+  float f2 = 8.0;
+  for (int j = -1; j <= 1; j++){
+    for (int i = -1; i <= 1; i++){
+      vec2 g = vec2(float(i), float(j));
+      vec2 site = causticHash(cell + g);
+      site = 0.5 + 0.42 * sin(t + 6.28318 * site);
+      vec2 r = g + site - frac;
+      float d = dot(r, r);
+      if (d < f1) { f2 = f1; f1 = d; }
+      else if (d < f2) { f2 = d; }
+    }
+  }
+  float ridge = 1.0 - (sqrt(f2) - sqrt(f1));
+  return pow(clamp(ridge, 0.0, 1.0), 3.0);
+}
+float causticPattern(vec2 p, float t){
+  float a = causticLayer(p * 0.55 + vec2(t * 0.045, t * 0.028), t * 0.85);
+  float b = causticLayer(p * 0.92 + vec2(-t * 0.036, t * 0.052) + 13.7, t * 1.12 + 4.1);
+  return a * b;
+}
+void main(){
+  vec3 baseN = normalize(vN);
+  vec2 coarseSlope = -baseN.xz / max(baseN.y, 0.30);
+  vec2 slope = coarseSlope + detailSlope(vW.xz, uTime);
+  vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
+  vec3 V = normalize(uCam - vW);
+  // Band softness grows with distance only: crisp painted steps nearby, just
+  // enough blend far away to stop the steps shimmering.
+  float bandSoft = mix(0.05, 0.42, smoothstep(26.0, 88.0, vFog));
+  float shallow = 0.0;
+  float shoreFoam = 0.0;
+  float islandReflection = 0.0;
+  for (int i = 0; i < 20; i++){
+    vec4 I = uIsl[i];
+    if (I.z < 0.01) continue;
+    vec2 rel = vW.xz - I.xy;
+    float edge = length(rel) - (I.z + 0.25);
+    // A broad underwater shelf supplies the depth cue without painting bands on top.
+    shallow = max(shallow, 1.0 - smoothstep(-0.4, 8.0, edge));
+    float ripple = sin(edge * 7.2 - uTime * 2.0 + I.x) * 0.09
+                 + sin(edge * 11.0 + uTime * 1.25) * 0.035;
+    shoreFoam = max(shoreFoam, 1.0 - smoothstep(0.07, 0.45, abs(edge + ripple)));
+    vec2 towardCam = normalize(uCam.xz - I.xy + vec2(0.001));
+    float along = dot(rel, towardCam) - I.z;
+    float across = abs(dot(rel, vec2(-towardCam.y, towardCam.x)));
+    float smear = (1.0 - smoothstep(I.z * 0.35, I.z * 0.92, across));
