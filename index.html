@@ -439,4 +439,155 @@
   body[data-orientation="landscape"] #mapPanel.expanded #mapStage { min-width: 280px; min-height: 0; }
   body[data-orientation="landscape"] #mapPanel.expanded #mapFooter { width: min(190px, 36%); justify-content: space-between;
     border-top: 0; border-left: 2px solid rgba(220,252,239,.34); padding: 11px 10px 13px; }
-  body[data-orientation="lands
+  body[data-orientation="landscape"] #mapPanel.expanded #questList { max-height: calc(100% - 54px); }
+  body[data-orientation="landscape"] #mapPanel.expanded #fullTourBtn { width: 100%; min-width: 0; padding-left: 10px; padding-right: 10px; }
+  body[data-orientation="landscape"] #donebtn,
+  body[data-orientation="landscape"] #strikebtn { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  body[data-orientation="landscape"] #autopilotEta { bottom: calc(62px + env(safe-area-inset-bottom)); }
+  body[data-orientation="landscape"] #autopilotStatus,
+  body[data-orientation="landscape"] #sellPrompt,
+  body[data-orientation="landscape"] #landingPrompt { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  body[data-orientation="landscape"] #donebtn { left: calc(16px + env(safe-area-inset-left)); height: 46px; }
+  body[data-orientation="landscape"] #strikebtn { width: 72px; height: 72px; }
+  body[data-orientation="landscape"] #timebar { bottom: calc(82px + env(safe-area-inset-bottom)); width: 54%; }
+  body[data-orientation="landscape"] #bite { top: 13%; font-size: 62px; }
+  body[data-orientation="landscape"] #toast { top: 24%; }
+  body[data-orientation="landscape"] #card { width: min(48vw, 340px); max-height: calc(var(--app-height, 100dvh) - 20px); }
+  @media (max-width: 600px) {
+    body #mapPanel.expanded, body[data-orientation="landscape"] #mapPanel.expanded {
+      top: calc(88px + env(safe-area-inset-top)); right: 50%; flex-direction: column;
+      width: min(88vw, 430px); height: min(72vh, calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    }
+    body #mapPanel.expanded #mapStage, body[data-orientation="landscape"] #mapPanel.expanded #mapStage {
+      width: 100%; min-width: 0; min-height: 220px;
+    }
+    body #mapPanel.expanded #mapFooter, body[data-orientation="landscape"] #mapPanel.expanded #mapFooter {
+      width: 100%; justify-content: flex-start; border-left: 0; border-top: 2px solid rgba(220,252,239,.34);
+      padding: 10px 12px 13px;
+    }
+    body #mapPanel.expanded #questList, body[data-orientation="landscape"] #mapPanel.expanded #questList { max-height: 124px; }
+    body #mapPanel.expanded #fullTourBtn, body[data-orientation="landscape"] #mapPanel.expanded #fullTourBtn { width: auto; min-width: 126px; }
+  }
+  #cardrarity { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+    padding: 5px 14px; border-radius: 999px; color: #fff; margin-bottom: 12px; }
+  #cardstats { font-size: 15px; color: #33505f; font-weight: 600; margin-bottom: 4px; }
+  #cardnew { display: none; margin: 8px auto 0; font-size: 12px; font-weight: 900;
+    letter-spacing: 0.14em; color: #0d7a3f; }
+  #cardhint { margin-top: 14px; font-size: 12px; color: #8aa0ad; font-weight: 600; }
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: auto;
+    background: radial-gradient(ellipse at 50% 68%, rgba(75,94,99,0.34), rgba(13,24,29,0.84)); }
+  #start h1 { font-size: 64px; font-weight: 900; color: #fff; letter-spacing: 0.12em;
+    text-shadow: 0 4px 0 #0b6e8c, 0 10px 30px rgba(0,0,0,0.6); }
+  #start p.sub { color: #9fd8e8; font-size: 16px; font-weight: 600; margin: 6px 0 22px;
+    letter-spacing: 0.06em; }
+  #start .how { color: #dceef5; font-size: 14px; line-height: 1.9; text-align: center;
+    margin-bottom: 30px; padding: 0 30px; }
+  #startbtn { background: #ff9f2e; color: #fff; border: 3px solid rgba(255,255,255,0.6);
+    font-size: 19px; font-weight: 800; padding: 16px 46px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); letter-spacing: 0.04em; }
+  @media (prefers-reduced-motion: reduce) {
+    .sale-coin { animation-duration: .55s; }
+    .sale-coin svg { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="grade" aria-hidden="true"></div>
+<div id="boundaryFog" aria-hidden="true"></div>
+<div id="stormVeil" aria-hidden="true"></div>
+<div id="lightningFlash" aria-hidden="true"></div>
+<div id="ui">
+  <div id="islandLabels" aria-hidden="true"></div>
+  <div id="hud">
+    <div id="stats">
+      <div class="pill" id="species">0 / 8 species</div>
+      <div class="pill" id="coins" aria-hidden="true">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#ffd45a" stroke="#fff3b0" stroke-width="2"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#c78118" stroke-width="1.7"/><path d="M8.7 16c3.4-4.1 8.5-5.4 13.1-2.1l3-1.9-1 3.5 1.4 3.2-3.4-1.3c-4.6 3.2-9.7 2-13.1-1.4Z" fill="#f39a2e" stroke="#9a5a11" stroke-width="1.1"/><circle cx="19.8" cy="14.4" r="1" fill="#74420d"/></svg>
+        <span id="coinBalance">0</span>
+      </div>
+    </div>
+  </div>
+  <button id="settingsBtn" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="settingsPanel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.86 2.86-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.86-2.86.06-.06A1.7 1.7 0 0 0 4.1 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H2.3V9.6h.09A1.7 1.7 0 0 0 4.1 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06L6.56 3.7l.06.06A1.7 1.7 0 0 0 8.5 4.1a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V2.3h4v.09A1.7 1.7 0 0 0 15 4.1a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.86 2.86-.06.06A1.7 1.7 0 0 0 19.4 8.5a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.09v4h-.09A1.7 1.7 0 0 0 19.4 15z"></path>
+    </svg>
+  </button>
+  <div id="settingsPanel" role="dialog" aria-modal="false" aria-label="Settings" aria-hidden="true">
+    <div class="settings-head"><strong>Settings</strong><button id="settingsClose" type="button" aria-label="Close settings">×</button></div>
+    <div class="sound-setting">
+      <span class="sound-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15 9.4a4 4 0 0 1 0 5.2"></path><path d="M18 7a7 7 0 0 1 0 10"></path></svg>
+      </span>
+      <span class="sound-copy"><strong>Sound</strong><span>Music, waves &amp; boat audio</span></span>
+      <button id="mutebtn" type="button" aria-label="Turn sound off" aria-pressed="false">TURN OFF</button>
+    </div>
+    <div class="settings-rule" aria-hidden="true"></div>
+    <div class="sound-setting">
+      <span class="sound-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"></path></svg>
+      </span>
+      <span class="sound-copy"><strong>Day &amp; night</strong><span>The world clock cycles day, dusk, night &amp; dawn</span></span>
+      <button id="dayNightBtn" type="button" aria-label="Turn the day and night cycle off" aria-pressed="false">TURN OFF</button>
+    </div>
+    <div class="settings-rule" aria-hidden="true"></div>
+    <button id="fieldGuideBtn" type="button" aria-haspopup="dialog" aria-controls="fieldGuide">
+      <span class="guide-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.8c2.8-.9 5.2-.4 8 1.2v14c-2.8-1.6-5.2-2.1-8-1.2v-14Z"></path><path d="M20 4.8c-2.8-.9-5.2-.4-8 1.2v14c2.8-1.6 5.2-2.1 8-1.2v-14Z"></path></svg>
+      </span>
+      <span class="guide-copy"><strong>Field Guide</strong><small>Every fish, animal &amp; storm beast</small></span>
+      <span class="guide-chevron" aria-hidden="true">›</span>
+    </button>
+    <div class="settings-rule" aria-hidden="true"></div>
+    <section class="credits-section" aria-labelledby="creditsTitle">
+      <h3 id="creditsTitle">Credits</h3>
+      <p class="credits-intro">Atoll is original code. These open-source projects inspired specific effects:</p>
+      <ul class="credits-list">
+        <li class="credits-entry">
+          <strong>Clearwater</strong>
+          <span class="credits-repo">clearwater</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">Caustic water light webs in the shallows and open sea — technique inspired by Clearwater.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>ABYSSAL (natural-disasters)</strong>
+          <span class="credits-repo">natural-disasters</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">Hurricane tier, eyewall and wind-torn crest spray — design inspired by ABYSSAL.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>ghibli-threejs</strong>
+          <span class="credits-repo">ghibli-threejs</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">Sideways wind-slanted rain and storm gray-out, driven by one storm value — recipe inspired by ghibli-threejs. The fish schools' calm boid swimming (separation, alignment, cohesion, patrol homes, darting), the vertex-shader tail-wave swim, and the skeletonless blink-and-glance life on turtles and dolphins also draw on ghibli-threejs's fish-school and character-animation skills. The creature models carry their animation weights per-vertex in one mesh — spine-bend weight, fin flutter weight, eye targets — after the ghibli-threejs koi.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>Parametric fish species</strong>
+          <span class="credits-repo">webgpu-aquarium</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">Each of the eight catchable species is generated from its own parameters — body proportions, fin shapes, pattern (stripes, spots, bands, gradient) and palette — after webgpu-aquarium's parametric fish design. Every creature body in the game — fish, dolphins, turtles, sharks, the whale and the storm beasts — is swept as a smooth parametric loft along a spine with membrane fins, using webgpu-aquarium's parametric creature-modelling approach.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>Kraken arm animation</strong>
+          <span class="credits-repo">caustic-volume</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">The kraken's tapering arms that curl at the tips, with two rows of suckers and heavy lagging follow-through, after the octopus creature in caustic-volume.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>Sea turtle flippers</strong>
+          <span class="credits-repo">webdev2026</span>
+          <span class="credits-license">MIT License · Used under the MIT License.</span>
+          <p class="credits-note">The sea turtle's animated flipper stroke cycle and smooth lofted shell, after the TIDE turtle in webdev2026.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>Jellyfish pulse swimming</strong>
+          <span class="credits-repo">pelagic-jellyfish-webgl</span>
+          <span class="credits-license">MIT License for the original software; documentation and media CC BY 4.0 · Used under those terms.</span>
+          <p class="credits-note">The moon jellyfish's pulse-driven locomotion — contract, refill, coast — after pelagic-jellyfish-webgl.</p>
+        </li>
+        <li class="credits-entry">
+          <strong>Storm serpent body plan</strong>
+          <span class="credits-repo">Procedurality-3D</span>
+          <span class="credits-license">No licen
