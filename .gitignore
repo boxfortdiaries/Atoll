@@ -1,0 +1,11 @@
+# build/cache dirs (never part of the game source)
+.space-build/
+.space-build-cloudflare/
+.space-build-cvm/
+.harness/
+audits/
+.previews/
+
+# os/editor
+.DS_Store
+*.log
