@@ -150,4 +150,148 @@
     background: #ffe6a8; border-bottom: 3px solid #123c53; }
   .guide-head-copy { min-width: 0; flex: 1; }
   .guide-head h2 { color: #123c53; font-size: 22px; line-height: 1; letter-spacing: .015em; }
-  .guide-head p { margin-top: 
+  .guide-head p { margin-top: 5px; color: #52717b; font-size: 11px; line-height: 1.25; font-weight: 750; }
+  #fieldGuideClose { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; cursor: pointer;
+    color: #fff; background: #ef6d48; border: 2px solid #fff; border-radius: 50%; font: 900 24px/1 system-ui, sans-serif;
+    box-shadow: 0 3px 0 #a83e2d; }
+  #fieldGuideBody { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch; padding: 18px; background:
+      linear-gradient(rgba(18,60,83,.055) 1px, transparent 1px) 0 0 / 100% 26px,
+      #fff6d8; }
+  .guide-section + .guide-section { margin-top: 22px; }
+  .guide-section-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px 2px;
+    color: #075b73; font-size: 14px; line-height: 1; font-weight: 950; letter-spacing: .10em; text-transform: uppercase; }
+  .guide-section-title span { color: #62828a; font-size: 10px; letter-spacing: .04em; }
+  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 11px; }
+  .guide-entry { min-width: 0; overflow: hidden; background: rgba(255,255,255,.64); border: 2px solid #123c53;
+    border-radius: 13px; box-shadow: 0 3px 0 rgba(18,60,83,.18); }
+  .guide-portrait { height: 96px; overflow: hidden; background: #75dce0; border-bottom: 2px solid #123c53; }
+  .guide-portrait svg { display: block; width: 100%; height: 100%; }
+  .guide-entry strong { display: block; min-height: 38px; padding: 9px 10px 8px; color: #123c53;
+    font-size: 13px; line-height: 1.2; font-weight: 900; }
+  @media (max-width: 370px) {
+    #fieldGuideBody { padding: 14px; }
+    .guide-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .guide-portrait { height: 82px; }
+    .guide-entry strong { font-size: 12px; }
+  }
+  @media (max-height: 520px) {
+    .guide-book { height: 100%; }
+    .guide-head { padding-top: 10px; padding-bottom: 9px; }
+    .guide-head h2 { font-size: 19px; }
+    #fieldGuideBody { padding: 12px; }
+    .guide-portrait { height: 78px; }
+  }
+  #mapPanel { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px;
+    width: 104px; height: 104px; pointer-events: auto; cursor: pointer; overflow: hidden;
+    border: 2px solid rgba(255,245,210,0.82); border-radius: 12px; padding: 0;
+    background: rgba(3,119,153,0.92); box-shadow: 0 7px 0 rgba(1,83,112,.28), 0 12px 24px rgba(0,70,94,.20);
+    transition: width 0.22s ease, height 0.22s ease, top 0.22s ease, right 0.22s ease, border-radius 0.22s ease; }
+  #mapPanel.expanded { width: min(86vw, 430px); height: min(70vh, 590px); top: calc(88px + env(safe-area-inset-top));
+    right: 50%; display: flex; flex-direction: column; transform: translateX(50%); border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.55); }
+  #mapStage { position: absolute; inset: 0; min-width: 0; min-height: 0; overflow: hidden; }
+  #mapPanel.expanded #mapStage { position: relative; inset: auto; flex: 1 1 auto; width: 100%; min-height: 220px; }
+  #mapCanvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+  #mapHitLayer { position: absolute; inset: 0; pointer-events: none; }
+  .map-island-hit { position: absolute; display: none; min-width: 24px; min-height: 24px; padding: 0;
+    transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    background: transparent; border: 0; border-radius: 50%; }
+  #mapLabel { position: absolute; left: 7px; top: 6px; color: #fff7dc; pointer-events: none;
+    font: 900 9px/1 system-ui, sans-serif; letter-spacing: 0.12em; text-shadow: 0 1px 2px rgba(0,79,104,.55); }
+  #mapToggle { position: absolute; right: 6px; top: 5px; width: 28px; height: 28px; display: grid;
+    place-items: center; padding: 0; pointer-events: auto; cursor: pointer; color: #fff7dc;
+    background: rgba(0,96,127,0.78); border: 1px solid rgba(255,255,255,0.34); border-radius: 50%; }
+  #mapToggle svg { width: 14px; height: 14px; pointer-events: none; }
+  #mapToggle .close-icon { display: none; font: 800 18px/1 system-ui, sans-serif; transform: translateY(-1px); }
+  #mapPanel.expanded #mapToggle .expand-icon { display: none; }
+  #mapPanel.expanded #mapToggle .close-icon { display: block; }
+  #mapFooter { display: none; }
+  #mapPanel.expanded #mapFooter { flex: 0 0 auto; display: flex; flex-direction: column; gap: 9px;
+    padding: 10px 12px 13px; background: rgba(1,68,88,.97); border-top: 2px solid rgba(220,252,239,.34); }
+  #fullTourBtn { align-self: center; min-width: 126px; padding: 11px 18px; pointer-events: auto; cursor: pointer;
+    color: #fff; background: #ff784f; border: 2px solid rgba(255,248,220,.92); border-radius: 999px;
+    font: 900 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .035em;
+    box-shadow: 0 4px 0 rgba(1,83,112,.38), 0 8px 18px rgba(0,70,94,.22); }
+  #fullTourBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(1,83,112,.38), 0 5px 12px rgba(0,70,94,.18); }
+  #radarBtn { position: absolute; left: 8px; top: 25px; z-index: 4; display: none;
+    padding: 7px 9px; pointer-events: auto; cursor: pointer; color: #eafff6;
+    background: rgba(1,67,84,.84); border: 1px solid rgba(225,255,240,.58); border-radius: 8px;
+    font: 900 9px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em;
+    box-shadow: 0 2px 0 rgba(0,42,55,.36); }
+  #radarBtn.off { color: #acd2d2; background: rgba(1,67,84,.62); }
+  #mapPanel.expanded #radarBtn { display: block; }
+  #radarLegend { position: absolute; left: 9px; top: 59px; z-index: 3; display: none;
+    align-items: center; gap: 5px; color: rgba(243,255,245,.92); pointer-events: none;
+    font: 800 9px/1 system-ui, -apple-system, "Segoe UI", sans-serif; text-shadow: 0 1px 2px rgba(0,35,48,.8); }
+  #radarLegend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  #mapPanel.expanded #radarLegend { display: flex; }
+  #mapPanel.fishing-hidden { display: none; }
+  #autopilotEta { position: absolute; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom));
+    z-index: 2; transform: translateX(-50%) translateY(5px); pointer-events: none; opacity: 0;
+    color: #fff8df; text-align: center; white-space: nowrap;
+    font: 850 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .025em;
+    text-shadow: 0 2px 5px rgba(0,70,94,.78);
+    transition: opacity .18s ease, transform .18s ease; }
+  #autopilotEta.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #autopilotStatus { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 2; min-width: 146px; transform: translateX(-50%) translateY(8px); padding: 11px 18px;
+    pointer-events: none; opacity: 0; color: #fff8df; background: rgba(5,126,151,.94);
+    border: 2px solid rgba(255,255,255,.76); border-radius: 999px; text-align: center;
+    font: 950 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .035em;
+    appearance: none; -webkit-appearance: none;
+    box-shadow: 0 5px 0 rgba(1,83,112,.34), 0 10px 22px rgba(0,70,94,.20);
+    transition: opacity .18s ease, transform .18s ease, box-shadow .12s ease; }
+  #autopilotStatus.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #autopilotStatus.cancelable { pointer-events: auto; cursor: pointer; }
+  #autopilotStatus.cancelable:active { transform: translateX(-50%) translateY(2px);
+    box-shadow: 0 3px 0 rgba(1,83,112,.34), 0 7px 16px rgba(0,70,94,.18); }
+  #autopilotStatus.fade-out { opacity: 0; transform: translateX(-50%) translateY(7px);
+    pointer-events: none; transition-duration: .75s; }
+  #sellPrompt { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 3;
+    min-width: 178px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 10px 17px 10px 11px; pointer-events: none; cursor: pointer;
+    opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(10px);
+    color: #fff8df; background: #087d8c; border: 2px solid rgba(255,255,255,.86); border-radius: 999px;
+    box-shadow: 0 5px 0 rgba(1,83,112,.36), 0 10px 22px rgba(0,70,94,.22);
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+  #sellPrompt.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); pointer-events: auto; transition-delay: 0s; }
+  #sellPrompt:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 3px 0 rgba(1,83,112,.36), 0 7px 16px rgba(0,70,94,.18); }
+  #sellPrompt svg { width: 32px; height: 32px; flex: 0 0 32px; filter: drop-shadow(0 2px 0 rgba(127,73,7,.28)); }
+  .sell-copy { display: grid; gap: 2px; text-align: left; }
+  .sell-copy strong { font: 950 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .025em; }
+  .sell-copy span { color: #d7fff2; font: 750 10px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .02em; }
+  #landingPrompt { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 4;
+    min-width: 188px; max-width: min(88vw, 330px); display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 10px 17px 10px 11px; pointer-events: none; cursor: pointer;
+    opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(10px);
+    color: #fff8df; background: #d65b3d; border: 2px solid rgba(255,255,255,.88); border-radius: 999px;
+    box-shadow: 0 5px 0 rgba(1,83,112,.36), 0 10px 22px rgba(0,70,94,.22);
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+  #landingPrompt.mail { background: #356fa5; }
+  #landingPrompt.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); pointer-events: auto; transition-delay: 0s; }
+  #landingPrompt:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 3px 0 rgba(1,83,112,.36), 0 7px 16px rgba(0,70,94,.18); }
+  #landingPromptIcon { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center;
+    color: #9b402c; background: #ffe4a4; border: 2px solid #fff4ca; border-radius: 50%;
+    font: 950 21px/1 system-ui, sans-serif; box-shadow: 0 2px 0 rgba(75,45,15,.20); }
+  #landingPrompt.mail #landingPromptIcon { color: #215680; background: #fff9df; }
+  #landingPrompt.shipyard { background: #a95535; }
+  #landingPrompt.shipyard #landingPromptIcon { color: #824029; background: #ffe2a8; }
+  #landingPrompt .sell-copy span { color: #fff0c9; }
+  #landingPrompt.mail .sell-copy span { color: #dcedff; }
+  #shipyard { position: absolute; inset: 0; z-index: 13; display: none; place-items: center; pointer-events: auto;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    background: rgba(1,45,61,.76); }
+  #shipyard.open { display: grid; }
+  .shipyard-sheet { width: min(660px, 100%); max-height: min(760px, 100%); display: flex; flex-direction: column;
+    overflow: hidden; color: #123c53; background: #fff6d8; border: 3px solid rgba(255,255,255,.96); border-radius: 20px;
+    box-shadow: 0 18px 0 rgba(1,61,81,.28), 0 28px 58px rgba(0,31,42,.42); }
+  .shipyard-head { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 15px 15px 13px 18px;
+    background: #ffd18a; border-bottom: 3px solid #123c53; }
+  .shipyard-head-copy { min-width: 0; flex: 1; }
+  .shipyard-head h2 { color: #123c53; font-size: 22px; line-height: 1; letter-spacing: .015em; }
+  .shipyard-head p { margin-top: 5px; color: #6b5538; font-size: 11px; line-height: 1.25; font-weight: 800; }
+  #shipyardClose { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; cursor: pointer;
+    color: #fff; background: #ef6d48; border: 2px solid #fff; border-radius: 50%; font: 900 24px/1 system-ui, sans-serif;
+    box-shadow: 0 3px 0 #a83e2d; }
+  .shipyard-meta { flex: 0 0 auto; display: flex; align-items: center; justify-c
