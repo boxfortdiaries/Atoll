@@ -1231,4 +1231,400 @@ function whaleSong(pan) {
     const o2 = AC.createOscillator(), g2 = AC.createGain();
     o2.type = 'sine';
     o2.frequency.setValueAtTime(f0 * 0.5, s);
-    o2.frequency.exponentialRampToValueAtTime(f1 *
+    o2.frequency.exponentialRampToValueAtTime(f1 * 0.5, s + d);
+    g2.gain.setValueAtTime(0.0001, s);
+    g2.gain.exponentialRampToValueAtTime(0.055, s + d * 0.32);
+    g2.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    o2.connect(g2); g2.connect(out); o2.start(s); o2.stop(s + d + 0.05);
+    s += d + 0.7;
+  }
+  return true;
+}
+function turtleBreath(pan) {
+  const out = wildOut('turtle', pan); if (!out) return false;
+  // One soft exhale puff, band-passed noise with a breath-shaped envelope.
+  const dur = 0.4, t0 = AC.currentTime;
+  const n = Math.floor(AC.sampleRate * dur);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 850; f.Q.value = 0.8;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.20, t0 + 0.10);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(out); src.start(t0);
+  return true;
+}
+function schoolSplash(pan) {
+  const out = wildOut('school', pan); if (!out) return false;
+  // A few tiny surface pops, high and quiet.
+  const t0 = AC.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const s = t0 + i * 0.09 + Math.random() * 0.05;
+    const dur = 0.09, n = Math.floor(AC.sampleRate * dur);
+    const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+    for (let j = 0; j < n; j++) ch[j] = (Math.random() * 2 - 1) * (1 - j / n);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1600;
+    const g = AC.createGain(); g.gain.value = 0.10 - i * 0.02;
+    src.connect(f); f.connect(g); g.connect(out); src.start(s);
+  }
+  return true;
+}
+function beastGroan(pan, type) {
+  const out = wildOut('beast', pan); if (!out) return false;
+  // A low groan that stays under the storm bed: filtered saw plus sub sine,
+  // pitch and length set by which beast is out there.
+  const t0 = AC.currentTime;
+  const base = type === 'leviathan' ? 38 : type === 'kraken' ? 44 : type === 'serpent' ? 72 : 52;
+  const dur = type === 'serpent' ? 1.6 : 2.6;
+  const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(base * 1.25, t0);
+  o.frequency.exponentialRampToValueAtTime(base * 0.8, t0 + dur);
+  f.type = 'lowpass'; f.frequency.value = 170; f.Q.value = 2;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.20, t0 + dur * 0.35);
+  g.gain.exponentialRampToValueAtTime(0.12, t0 + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.18, t0 + dur * 0.75);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(f); f.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+  const o2 = AC.createOscillator(), g2 = AC.createGain();
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(base * 0.6, t0);
+  o2.frequency.exponentialRampToValueAtTime(base * 0.4, t0 + dur);
+  g2.gain.setValueAtTime(0.0001, t0);
+  g2.gain.exponentialRampToValueAtTime(0.10, t0 + dur * 0.35);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o2.connect(g2); g2.connect(out); o2.start(t0); o2.stop(t0 + dur + 0.05);
+  return true;
+}
+function fireWildlifeCall(key) {
+  if (!AC || muted || !wildlifeBus) return false;
+  if (wildlifeVoices >= WILDLIFE_VOICE_CAP) return false;
+  const st = wildlifeState[key];
+  let ok = false;
+  if (key === 'gull') { gullCry(st.pan, wildlifeNodes.gull); ok = true; }
+  else if (key === 'petrel') ok = petrelCall(st.pan);
+  else if (key === 'dolphin') ok = dolphinCall(st.pan);
+  else if (key === 'whale') ok = whaleSong(st.pan);
+  else if (key === 'turtle') ok = turtleBreath(st.pan);
+  else if (key === 'school') ok = schoolSplash(st.pan);
+  else if (key === 'beast') ok = beastGroan(st.pan, st.type);
+  if (ok) {
+    wildlifeVoices++;
+    wildlifeStats[key].calls++;
+    wildlifeStats[key].lastAt = T;
+    const dur = WILDLIFE_CALL_DUR[key] || 1;
+    setTimeout(() => { wildlifeVoices = Math.max(0, wildlifeVoices - 1); }, Math.round(dur * 1000));
+  }
+  return ok;
+}
+/* Nearest-instance distance, near-count and bearing per species, written into
+   the preallocated state records. Reads live creature state only. */
+function computeWildlifeProximity() {
+  let st = wildlifeState.gull;
+  st.dist = Infinity; st.count = 0;
+  for (const g of gulls) {
+    const a = g.a + T * g.v;
+    const x = g.home.x + Math.cos(a) * g.r, z = g.home.z + Math.sin(a) * g.r;
+    const d = dist2(boat.x, boat.z, x, z);
+    if (d < WILDLIFE.gull.range) st.count++;
+    if (d < st.dist) { st.dist = d; st.x = x; st.z = z; }
+  }
+  st = wildlifeState.petrel;
+  st.dist = Infinity; st.count = 0;
+  for (const b of calmBirds) {
+    const d = dist2(boat.x, boat.z, b.x, b.z);
+    if (d < WILDLIFE.petrel.range) st.count++;
+    if (d < st.dist) { st.dist = d; st.x = b.x; st.z = b.z; }
+  }
+  st = wildlifeState.dolphin;
+  st.dist = Infinity; st.count = 0;
+  if (dolphinVisit.active) {
+    const fx = Math.sin(boat.heading), fz = Math.cos(boat.heading);
+    const rx = Math.cos(boat.heading), rz = -Math.sin(boat.heading);
+    for (let i = 0; i < 3; i++) {
+      const side = dolphinVisit.side * (2.6 + i * 1.2), ahead = 2.8 - i * 2.2;
+      const x = boat.x + fx * ahead + rx * side, z = boat.z + fz * ahead + rz * side;
+      const d = dist2(boat.x, boat.z, x, z);
+      st.count++;
+      if (d < st.dist) { st.dist = d; st.x = x; st.z = z; }
+    }
+  }
+  st = wildlifeState.whale;
+  st.dist = Infinity; st.count = 0;
+  if (whaleVisit.active) {
+    st.dist = dist2(boat.x, boat.z, whaleVisit.x, whaleVisit.z);
+    st.count = 1; st.x = whaleVisit.x; st.z = whaleVisit.z;
+  }
+  st = wildlifeState.turtle;
+  st.dist = Infinity; st.count = 0;
+  for (const t of calmTurtles) {
+    if (!t.active) continue;
+    const d = dist2(boat.x, boat.z, t.x, t.z);
+    st.count++;
+    if (d < st.dist) { st.dist = d; st.x = t.x; st.z = t.z; }
+  }
+  st = wildlifeState.school;
+  st.dist = Infinity; st.count = 0; st.kissDist = Infinity;
+  for (const school of fishSchools) {
+    for (const m of school.members) {
+      const d = dist2(boat.x, boat.z, m.x, m.z);
+      if (d < WILDLIFE.school.range) st.count++;
+      if (d < st.dist) { st.dist = d; st.x = m.x; st.z = m.z; }
+      if (m.depthKick > 0.3 && d < st.kissDist) st.kissDist = d;
+    }
+  }
+  st = wildlifeState.beast;
+  st.dist = Infinity; st.count = 0; st.type = null;
+  for (const cell of weatherCells) {
+    const b = cell.beast;
+    // Roaming and hunting beasts voice; one that has disengaged (retreat) or
+    // is on the tug (grip) goes quiet — the impact sound owns that moment.
+    if (!b || b.mode === 'retreat' || b.mode === 'grip') continue;
+    const d = dist2(boat.x, boat.z, b.x, b.z);
+    st.count++;
+    if (d < st.dist) { st.dist = d; st.x = b.x; st.z = b.z; st.type = b.type; }
+  }
+  // Stereo bearing from the tug's heading: ahead is centre, abeam is hard pan.
+  const cosH = Math.cos(boat.heading), sinH = Math.sin(boat.heading);
+  for (const key of Object.keys(WILDLIFE)) {
+    const s = wildlifeState[key];
+    s.pan = isFinite(s.dist) && s.dist > 0.001 ?
+      clamp(((s.x - boat.x) * cosH - (s.z - boat.z) * sinH) / s.dist, -1, 1) * 0.8 : 0;
+  }
+}
+function updateWildlifeAudio(dt, inCutscene) {
+  if (!AC || !wildlifeBus) return;
+  computeWildlifeProximity();
+  // Storm ducking: bright voices pull well down as the local storm builds;
+  // whale song and beast lows keep most of their level underneath it.
+  const brightDuck = (1 - clamp(stormIntensity * 0.9, 0, 0.85)) * (inCutscene ? 0.25 : 1);
+  const lowDuck = (1 - stormIntensity * 0.30) * (inCutscene ? 0.4 : 1);
+  // daynight.1: after dark the whale's song carries further and a touch
+  // louder, while the birds call less often. Beasts are unchanged.
+  const whaleRangeMul = 1 + DN.night * 0.55;
+  const whaleLevelMul = 1 + DN.night * 0.35;
+  const birdRateMul = 1 - DN.night * 0.60;
+  const now = AC.currentTime;
+  for (const key of Object.keys(WILDLIFE)) {
+    const cfg = WILDLIFE[key], st = wildlifeState[key];
+    const duck = (key === 'whale' || key === 'beast') ? lowDuck : brightDuck;
+    const nightLevel = key === 'whale' ? whaleLevelMul : 1;
+    const prox = key === 'whale' ? proximity01(st.dist / whaleRangeMul, cfg) : proximity01(st.dist, cfg);
+    st.target = prox * cfg.max * duck * nightLevel;
+    st.gain += (st.target - st.gain) * (1 - Math.exp(-dt * 5));
+    if (st.target === 0 && st.gain < 0.0005) st.gain = 0;
+    const node = wildlifeNodes[key];
+    if (node) node.gain.setTargetAtTime(st.gain, now, 0.12);
+    if (cfg.timerMax > 0) {
+      // More neighbours, slightly chattier — loosely tied to the near-count.
+      // Bird call clocks run slower at night (birdRateMul), so the same
+      // birds fall quieter after dark without touching their gain curve.
+      const rateMul = (key === 'gull' || key === 'petrel') ? birdRateMul : 1;
+      st.timer -= dt * rateMul * (1 + 0.3 * Math.min(Math.max(st.count - 1, 0), 4));
+      if (st.timer <= 0) {
+        st.timer = rand(cfg.timerMin, cfg.timerMax);
+        if (st.gain > 0.03 && !muted) fireWildlifeCall(key);
+      }
+    }
+  }
+  // Turtle breaths are event-tied: a soft puff as a surfaced turtle breathes,
+  // only while it is up and close.
+  for (const t of calmTurtles) {
+    if (!t.active) { t._wb = 0.3; continue; }
+    t._wb = (t._wb == null ? rand(0.3, 1.0) : t._wb - dt);
+    if (t._wb <= 0) {
+      t._wb = rand(3.5, 6.5);
+      if (wildlifeState.turtle.gain > 0.03 && !muted) fireWildlifeCall('turtle');
+    }
+  }
+  // School splashes ride the surface-kiss event (depthKick marks a member
+  // that just broke the surface), throttled so a school pops, not fizzes.
+  schoolSplashCooldown -= dt;
+  if (schoolSplashCooldown <= 0 && wildlifeState.school.kissDist < WILDLIFE.school.range &&
+      wildlifeState.school.gain > 0.02 && !muted) {
+    if (fireWildlifeCall('school')) schoolSplashCooldown = 1.4;
+    else schoolSplashCooldown = 0.4;
+  }
+}
+function updateAudio(dt) {
+  if (!AC || !G.started) return;
+  const now = AC.currentTime;
+  const move = clamp(Math.abs(boat.speed) / 7, 0, 1);
+  const throttle = driveThrottle;
+  const power = Math.max(move, throttle * 0.72);
+  const inSpoutCutscene = typeof waterspoutHazard !== 'undefined' && waterspoutHazard.phase !== 'idle';
+  if (engineGain) engineGain.gain.setTargetAtTime(inSpoutCutscene ? 0.008 : 0.060 + power * 0.105, now, 0.12);
+  if (engineLow) engineLow.frequency.setTargetAtTime(42 + power * 28, now, 0.18);
+  if (engineHigh) engineHigh.frequency.setTargetAtTime(84 + power * 56, now, 0.18);
+  if (enginePulse) enginePulse.frequency.setTargetAtTime(1.5 + power * 1.25, now, 0.24);
+  if (windGain) windGain.gain.setTargetAtTime(inSpoutCutscene ? 0.014 : 0.034 + move * 0.018, now, 0.18);
+  if (windFilter) windFilter.frequency.setTargetAtTime(680 + move * 260, now, 0.8);
+  if (waterGain) waterGain.gain.setTargetAtTime(inSpoutCutscene ? 0.19 : 0.050 + move * 0.065, now, 0.16);
+  if (waterFilter) waterFilter.frequency.setTargetAtTime(inSpoutCutscene ? 1180 : 540 + move * 420, now, 0.18);
+  if (musicGain) musicGain.gain.setTargetAtTime(inSpoutCutscene ? 0.045 : 0.38, now, 0.18);
+  const weather = weatherAtBoat();
+  if (rainGain) rainGain.gain.setTargetAtTime(inSpoutCutscene ? 0.055 : weather.rain * 0.23, now, 0.24);
+  if (rainFilter) rainFilter.frequency.setTargetAtTime(3000 + weather.rain * 2600, now, 0.5);
+  scheduleMusic();
+  updateWildlifeAudio(dt, inSpoutCutscene);
+}
+function thunderRumble(intensity, delay) {
+  if (!AC || muted || intensity <= 0) return;
+  const t0 = AC.currentTime + (delay || 0);
+  const duration = 1.25 + intensity * 2.35;
+  const osc = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(58, t0); osc.frequency.exponentialRampToValueAtTime(31, t0 + duration);
+  f.type = 'lowpass'; f.frequency.value = 150;
+  // Nearby strikes carry a full low-frequency crack; distant strikes inside the
+  // same cell remain restrained. Storms elsewhere in the atoll never call this.
+  const rumbleVolume = intensity * (0.045 + intensity * 0.175);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(rumbleVolume, t0 + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(f); f.connect(g); g.connect(sfxGain || masterGain); osc.start(t0); osc.stop(t0 + duration + 0.05);
+  const n = Math.floor(AC.sampleRate * duration);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  let brown = 0;
+  for (let i = 0; i < n; i++) { brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.08; ch[i] = brown; }
+  const src = AC.createBufferSource(), nf = AC.createBiquadFilter(), ng = AC.createGain();
+  src.buffer = buf; nf.type = 'lowpass'; nf.frequency.value = 240;
+  ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.16 * intensity, t0 + 0.12);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  src.connect(nf); nf.connect(ng); ng.connect(sfxGain || masterGain); src.start(t0);
+}
+function waterspoutCutsceneSound() {
+  if (!AC || muted) return;
+  const t0 = AC.currentTime;
+  const duration = 3.45;
+  const n = Math.floor(AC.sampleRate * duration);
+  const buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+  let brown = 0;
+  for (let i = 0; i < n; i++) {
+    brown = brown * .965 + (Math.random() * 2 - 1) * .14;
+    ch[i] = clamp(brown, -1, 1);
+  }
+  const src = AC.createBufferSource(), band = AC.createBiquadFilter(), low = AC.createBiquadFilter(), gain = AC.createGain();
+  src.buffer = buf;
+  band.type = 'bandpass'; band.frequency.setValueAtTime(420, t0); band.frequency.exponentialRampToValueAtTime(1380, t0 + 1.6); band.Q.value = .48;
+  low.type = 'lowpass'; low.frequency.value = 2600;
+  gain.gain.setValueAtTime(.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(.34, t0 + .22);
+  gain.gain.setValueAtTime(.34, t0 + 1.45);
+  gain.gain.exponentialRampToValueAtTime(.14, t0 + 2.25);
+  gain.gain.exponentialRampToValueAtTime(.0001, t0 + duration);
+  src.connect(band); band.connect(low); low.connect(gain); gain.connect(sfxGain || masterGain); src.start(t0);
+  // A low rising tone makes the upward pull legible without adding another visual effect.
+  const lift = AC.createOscillator(), liftGain = AC.createGain();
+  lift.type = 'sine'; lift.frequency.setValueAtTime(56, t0); lift.frequency.exponentialRampToValueAtTime(172, t0 + 1.75);
+  liftGain.gain.setValueAtTime(.0001, t0); liftGain.gain.exponentialRampToValueAtTime(.10, t0 + .18);
+  liftGain.gain.exponentialRampToValueAtTime(.0001, t0 + 1.92);
+  lift.connect(liftGain); liftGain.connect(sfxGain || masterGain); lift.start(t0); lift.stop(t0 + 1.96);
+}
+function cashRegisterSound() {
+  if (!AC || muted) return;
+  const now = AC.currentTime;
+  // A compact wooden drawer thunk followed by two bright, slightly detuned brass bells.
+  const thump = AC.createOscillator(), thumpGain = AC.createGain();
+  thump.type = 'square';
+  thump.frequency.setValueAtTime(128, now);
+  thump.frequency.exponentialRampToValueAtTime(62, now + 0.13);
+  thumpGain.gain.setValueAtTime(0.15, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  thump.connect(thumpGain); thumpGain.connect(sfxGain || masterGain);
+  thump.start(now); thump.stop(now + 0.18);
+  noiseBurst(0.075, 1250, 0.17);
+  [1320, 1760].forEach((frequency, i) => {
+    const start = now + 0.07 + i * 0.045;
+    const bell = AC.createOscillator(), overtone = AC.createOscillator();
+    const bellGain = AC.createGain(), shimmer = AC.createGain();
+    bell.type = 'sine'; bell.frequency.value = frequency;
+    overtone.type = 'sine'; overtone.frequency.value = frequency * 2.53;
+    bellGain.gain.setValueAtTime(0.0001, start);
+    bellGain.gain.exponentialRampToValueAtTime(0.17 - i * 0.025, start + 0.012);
+    bellGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.62);
+    shimmer.gain.value = 0.26;
+    bell.connect(bellGain); overtone.connect(shimmer); shimmer.connect(bellGain);
+    bellGain.connect(sfxGain || masterGain);
+    bell.start(start); overtone.start(start); bell.stop(start + 0.66); overtone.stop(start + 0.66);
+  });
+}
+const sfx = {
+  splash() { noiseBurst(0.35, 900, 0.36); },
+  bite() { tone(660, 0.09, 'square', 0.12); tone(880, 0.12, 'square', 0.12, 0.09); },
+  catch_() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.18, i * 0.09)); },
+  cash() { cashRegisterSound(); },
+  fail() { tone(300, 0.2, 'sawtooth', 0.08); tone(180, 0.3, 'sawtooth', 0.08, 0.12); },
+  cast() { noiseBurst(0.2, 2400, 0.18); },
+  ui() { tone(520, 0.06, 'triangle', 0.10); }
+};
+
+/* ================= GL boot ================= */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+if (!gl) { document.body.innerHTML = '<p style="color:#fff;padding:40px">WebGL is not available on this device.</p>'; }
+gl.disable(gl.CULL_FACE);
+gl.enable(gl.DEPTH_TEST);
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link failed');
+  return p;
+}
+
+'use strict';
+/* ================= math ================= */
+function compose(out, px, py, pz, rx, ry, rz, sx, sy, sz) {
+  const cx = Math.cos(rx), sx_ = Math.sin(rx);
+  const cy = Math.cos(ry), sy_ = Math.sin(ry);
+  const cz = Math.cos(rz), sz_ = Math.sin(rz);
+  const r00 = cy * cz + sy_ * sx_ * sz_, r01 = -cy * sz_ + sy_ * sx_ * cz, r02 = sy_ * cx;
+  const r10 = cx * sz_, r11 = cx * cz, r12 = -sx_;
+  const r20 = -sy_ * cz + cy * sx_ * sz_, r21 = sy_ * sz_ + cy * sx_ * cz, r22 = cy * cx;
+  out[0] = r00 * sx; out[1] = r10 * sx; out[2] = r20 * sx; out[3] = 0;
+  out[4] = r01 * sy; out[5] = r11 * sy; out[6] = r21 * sy; out[7] = 0;
+  out[8] = r02 * sz; out[9] = r12 * sz; out[10] = r22 * sz; out[11] = 0;
+  out[12] = px; out[13] = py; out[14] = pz; out[15] = 1;
+  return out;
+}
+function normalMat(out, m) {
+  const a = m[0], b = m[4], c = m[8];
+  const d = m[1], e = m[5], f = m[9];
+  const g = m[2], h = m[6], i = m[10];
+  const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g;
+  const det = a * A + b * B + c * C, id = 1 / (det || 1);
+  out[0] = A * id; out[1] = (c * h - b * i) * id; out[2] = (b * f - c * e) * id;
+  out[3] = B * id; out[4] = (a * i - c * g) * id; out[5] = (c * d - a * f) * id;
+  out[6] = C * id; out[7] = (b * g - a * h) * id; out[8] = (a * e - b * d) * id;
+  return out;
+}
+function perspective(out, fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  out[0] = f / aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+  out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+  out[8] = 0; out[9] = 0; out[10] = (far + near) * nf; out[11] = -1;
+  out[12] = 0; out[13] = 0; out[14] = 2 * far * near * nf; out[15] = 0;
+  return out;
+}
+function lookAt(out, eye, c, up) {
+  let zx = eye[0] - c[0], zy = eye[1] - c[1], zz = eye[2] - c[2];
+  let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+  out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+  out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2])
