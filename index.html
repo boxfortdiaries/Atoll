@@ -1,1 +1,255 @@
-TEST
+<!DOCTYPE html>
+<!-- ATOLL_BUILD=2026.10.07-fixpack.1 -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Atoll — a tiny fishing tale</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #79d7e8;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; }
+  button, #timebar, #card, #mutebtn, #mapPanel, #settingsPanel { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; display: block; touch-action: none; cursor: default; }
+  #grade { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background:
+      radial-gradient(ellipse at 38% 18%, rgba(255,241,178,0.16), transparent 38%),
+      radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(3,103,139,0.08) 108%);
+    mix-blend-mode: normal; }
+  #boundaryFog { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at 50% 48%, rgba(224,251,244,0.02) 25%, rgba(181,229,218,0.36) 76%, rgba(131,205,203,0.74) 118%);
+    transition: opacity 0.4s linear; }
+  #stormVeil { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+    background:
+      radial-gradient(ellipse at 50% 16%, rgba(3,10,20,.46), transparent 52%),
+      linear-gradient(rgba(2,12,22,.90), rgba(5,28,38,.72));
+    mix-blend-mode: multiply; transition: opacity .3s linear; }
+  #lightningFlash { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+    background: rgba(224,244,255,.86); mix-blend-mode: screen; }
+  #ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: opacity .22s ease; }
+  body[data-cutscene="true"] #ui { opacity: 0; }
+  #islandLabels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .island-label { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden;
+    padding: 7px 11px 8px; color: #075b73; background: rgba(255,248,221,.94);
+    border: 2px solid rgba(255,255,255,.92); border-radius: 10px;
+    font: 900 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .025em;
+    white-space: nowrap; text-align: center; text-shadow: 0 1px 0 rgba(255,255,255,.55);
+    box-shadow: 0 4px 0 rgba(1,83,112,.22), 0 8px 18px rgba(0,70,94,.18);
+    will-change: transform, opacity; transition: opacity .16s linear; }
+  .island-label::after { content: ""; position: absolute; left: 50%; bottom: -7px;
+    width: 8px; height: 8px; transform: translateX(-50%) rotate(45deg);
+    background: rgba(255,248,221,.94); border-right: 2px solid rgba(255,255,255,.92);
+    border-bottom: 2px solid rgba(255,255,255,.92); }
+  .pill { background: rgba(4, 112, 143, 0.88); color: #fff8df; border-radius: 999px;
+    padding: 9px 16px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    border: 2px solid rgba(255,245,210,0.72); box-shadow: 0 4px 0 rgba(1,83,112,.34); }
+  #hud { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; justify-content: flex-start; align-items: center; }
+  #stats { display: flex; gap: 8px; }
+  #species { display: none !important; }
+  #coins { position: absolute; top: 2px; left: 58px; z-index: 3;
+    display: flex; align-items: center; gap: 7px; padding: 8px 12px 8px 9px;
+    opacity: 0; visibility: hidden; transform: translateY(-5px); pointer-events: none;
+    transition: opacity .24s ease, transform .24s ease, visibility 0s linear .24s; }
+  #coins.visible { opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s; }
+  #coins svg { width: 22px; height: 22px; flex: 0 0 22px; filter: drop-shadow(0 2px 0 rgba(127,73,7,.28)); }
+  #coinBalance { font-variant-numeric: tabular-nums; }
+  #settingsBtn { position: absolute; z-index: 4; top: calc(10px + env(safe-area-inset-top)); left: 12px;
+    width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
+    pointer-events: auto; cursor: pointer; color: #fff8df; background: #ff784f;
+    border: 2px solid rgba(255,248,220,.90); border-radius: 50%;
+    box-shadow: 0 5px 0 rgba(1,83,112,.34), 0 9px 20px rgba(0,70,94,.18); }
+  #settingsBtn svg { width: 23px; height: 23px; pointer-events: none; }
+  #settingsBtn:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(1,83,112,.34), 0 6px 14px rgba(0,70,94,.16); }
+  #settingsPanel { position: absolute; z-index: 3; top: calc(68px + env(safe-area-inset-top)); left: 12px;
+    width: min(286px, calc(100vw - 24px)); display: none; pointer-events: auto;
+    max-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    color: #0b566d; background: rgba(255,248,221,.97); border: 3px solid #ffffff;
+    border-radius: 18px; padding: 17px; box-shadow: 0 8px 0 rgba(1,83,112,.27), 0 18px 40px rgba(0,70,94,.24);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #settingsPanel.open { display: block; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .settings-head strong { font-size: 19px; line-height: 1; color: #075b73; }
+  #settingsClose { width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer;
+    color: #075b73; background: rgba(57,199,189,.18); border: 0; border-radius: 50%; font-size: 21px; line-height: 1; }
+  .sound-setting { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .sound-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+    color: #087d8c; background: #c8f2df; border-radius: 12px; }
+  .sound-icon svg { width: 21px; height: 21px; }
+  .sound-copy { min-width: 0; flex: 1; }
+  .sound-copy strong { display: block; font-size: 15px; line-height: 1.15; color: #0b566d; }
+  .sound-copy span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.25; color: #477886; font-weight: 650; }
+  #mutebtn, #dayNightBtn { flex: 0 0 auto; min-width: 72px; padding: 9px 12px; pointer-events: auto; cursor: pointer;
+    color: #fff; background: #0aa59a; border: 0; border-radius: 999px; font-size: 12px; font-weight: 900;
+    letter-spacing: .03em; box-shadow: 0 3px 0 #087783; }
+  #mutebtn.muted, #dayNightBtn.off { background: #ff8b55; box-shadow: 0 3px 0 #c75536; }
+  /* oceanlife.1 — slim day/night progression tracker, top-centre of the main
+     screen. Purely visual: pointer-events none so it never owns a tap and
+     driving works beneath/around it (one-thumb law 3). The track is tinted
+     dawn → day → dusk → night along its length; the marker dot (sun by day,
+     moon by night) travels steadily toward night. */
+  #dayTracker { position: absolute; top: calc(58px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); z-index: 3; width: min(178px, 38vw); height: 26px;
+    pointer-events: none; display: flex; align-items: center; gap: 6px;
+    padding: 0 8px; border-radius: 999px;
+    background: rgba(3, 84, 108, .78); border: 2px solid rgba(255,245,210,.72);
+    box-shadow: 0 4px 0 rgba(1,83,112,.28); }
+  #dayTracker .dt-end { flex: 0 0 auto; width: 13px; height: 13px; display: grid; place-items: center; }
+  #dayTracker .dt-end svg { width: 100%; height: 100%; display: block; }
+  #dayTrackerTrack { position: relative; flex: 1 1 auto; height: 8px; border-radius: 99px; overflow: visible;
+    background: linear-gradient(90deg, #f7b26a 0%, #ffe9a8 22%, #8fd8e8 45%, #f2a65e 72%, #2b3f6e 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+  #dayTrackerMarker { position: absolute; top: 50%; left: 0%; width: 15px; height: 15px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: #ffd95e; border: 2px solid #fff8df;
+    box-shadow: 0 1px 4px rgba(0,40,60,.45); transition: left .25s linear, background .4s linear; }
+  #dayTrackerMarker.night { background: #e8efff; }
+  @media (max-width: 380px) {
+    #dayTracker { width: 104px; padding: 0 6px; gap: 4px; }
+  }
+  #dayPhase { position: absolute; left: 8px; bottom: 6px; width: 17px; height: 17px; z-index: 3;
+    pointer-events: none; color: #ffd95e; filter: drop-shadow(0 1px 2px rgba(0,40,60,.65)); }
+  #dayPhase svg { display: none; width: 100%; height: 100%; }
+  #dayPhase[data-phase="day"] { color: #ffd95e; }
+  #dayPhase[data-phase="day"] .ph-day { display: block; }
+  #dayPhase[data-phase="gold"] { color: #ffab4a; }
+  #dayPhase[data-phase="gold"] .ph-gold { display: block; }
+  #dayPhase[data-phase="night"] { color: #cfe0ff; }
+  #dayPhase[data-phase="night"] .ph-night { display: block; }
+  .settings-rule { height: 1px; margin: 15px 0; background: rgba(7,91,115,.15); }
+  #fieldGuideBtn { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px;
+    padding: 6px 0; cursor: pointer; text-align: left; color: #0b566d; background: transparent; border: 0; }
+  #fieldGuideBtn .guide-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+    color: #d65b3d; background: #ffe2a8; border-radius: 11px; }
+  #fieldGuideBtn .guide-icon svg { width: 23px; height: 23px; }
+  #fieldGuideBtn .guide-copy { min-width: 0; flex: 1; }
+  #fieldGuideBtn strong { display: block; font-size: 15px; line-height: 1.15; color: #0b566d; }
+  #fieldGuideBtn small { display: block; margin-top: 3px; color: #477886; font-size: 11px; line-height: 1.25; font-weight: 650; }
+  #fieldGuideBtn .guide-chevron { color: #087d8c; font-size: 25px; font-weight: 700; transform: translateY(-1px); }
+  .credits-section { margin-top: 2px; }
+  .credits-section h3 { font-size: 13px; line-height: 1; color: #075b73; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 7px; }
+  .credits-intro { font-size: 11px; line-height: 1.35; color: #477886; font-weight: 650; margin-bottom: 10px; }
+  .credits-list { list-style: none; display: grid; gap: 10px; }
+  .credits-entry { padding: 10px 11px; background: rgba(255,255,255,.62); border: 1px solid rgba(7,91,115,.14); border-radius: 12px; }
+  .credits-entry strong { display: block; font-size: 12.5px; line-height: 1.2; color: #0b566d; }
+  .credits-repo { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.25; color: #087d8c; font-weight: 700; overflow-wrap: anywhere; }
+  .credits-license { display: block; margin-top: 4px; font-size: 10px; line-height: 1.3; color: #5a7981; font-weight: 700; }
+  .credits-note { margin-top: 5px; font-size: 11px; line-height: 1.35; color: #315f69; font-weight: 600; }
+  #fieldGuide { position: absolute; inset: 0; z-index: 12; display: none; pointer-events: auto;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    background: rgba(1,45,61,.74); }
+  #fieldGuide.open { display: grid; place-items: center; }
+  .guide-book { width: min(760px, 100%); height: min(780px, 100%); min-height: 0; display: flex; flex-direction: column;
+    color: #123c53; background: #fff6d8; border: 3px solid rgba(255,255,255,.96); border-radius: 20px;
+    box-shadow: 0 18px 0 rgba(1,61,81,.28), 0 28px 58px rgba(0,31,42,.42); overflow: hidden; }
+  .guide-head { flex: 0 0 auto; display: flex; align-items: center; gap: 13px; padding: 15px 15px 13px 18px;
+    background: #ffe6a8; border-bottom: 3px solid #123c53; }
+  .guide-head-copy { min-width: 0; flex: 1; }
+  .guide-head h2 { color: #123c53; font-size: 22px; line-height: 1; letter-spacing: .015em; }
+  .guide-head p { margin-top: 5px; color: #52717b; font-size: 11px; line-height: 1.25; font-weight: 750; }
+  #fieldGuideClose { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; cursor: pointer;
+    color: #fff; background: #ef6d48; border: 2px solid #fff; border-radius: 50%; font: 900 24px/1 system-ui, sans-serif;
+    box-shadow: 0 3px 0 #a83e2d; }
+  #fieldGuideBody { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch; padding: 18px; background:
+      linear-gradient(rgba(18,60,83,.055) 1px, transparent 1px) 0 0 / 100% 26px,
+      #fff6d8; }
+  .guide-section + .guide-section { margin-top: 22px; }
+  .guide-section-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px 2px;
+    color: #075b73; font-size: 14px; line-height: 1; font-weight: 950; letter-spacing: .10em; text-transform: uppercase; }
+  .guide-section-title span { color: #62828a; font-size: 10px; letter-spacing: .04em; }
+  .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 11px; }
+  .guide-entry { min-width: 0; overflow: hidden; background: rgba(255,255,255,.64); border: 2px solid #123c53;
+    border-radius: 13px; box-shadow: 0 3px 0 rgba(18,60,83,.18); }
+  .guide-portrait { height: 96px; overflow: hidden; background: #75dce0; border-bottom: 2px solid #123c53; }
+  .guide-portrait svg { display: block; width: 100%; height: 100%; }
+  .guide-entry strong { display: block; min-height: 38px; padding: 9px 10px 8px; color: #123c53;
+    font-size: 13px; line-height: 1.2; font-weight: 900; }
+  @media (max-width: 370px) {
+    #fieldGuideBody { padding: 14px; }
+    .guide-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .guide-portrait { height: 82px; }
+    .guide-entry strong { font-size: 12px; }
+  }
+  @media (max-height: 520px) {
+    .guide-book { height: 100%; }
+    .guide-head { padding-top: 10px; padding-bottom: 9px; }
+    .guide-head h2 { font-size: 19px; }
+    #fieldGuideBody { padding: 12px; }
+    .guide-portrait { height: 78px; }
+  }
+  #mapPanel { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px;
+    width: 104px; height: 104px; pointer-events: auto; cursor: pointer; overflow: hidden;
+    border: 2px solid rgba(255,245,210,0.82); border-radius: 12px; padding: 0;
+    background: rgba(3,119,153,0.92); box-shadow: 0 7px 0 rgba(1,83,112,.28), 0 12px 24px rgba(0,70,94,.20);
+    transition: width 0.22s ease, height 0.22s ease, top 0.22s ease, right 0.22s ease, border-radius 0.22s ease; }
+  #mapPanel.expanded { width: min(86vw, 430px); height: min(70vh, 590px); top: calc(88px + env(safe-area-inset-top));
+    right: 50%; display: flex; flex-direction: column; transform: translateX(50%); border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.55); }
+  #mapStage { position: absolute; inset: 0; min-width: 0; min-height: 0; overflow: hidden; }
+  #mapPanel.expanded #mapStage { position: relative; inset: auto; flex: 1 1 auto; width: 100%; min-height: 220px; }
+  #mapCanvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+  #mapHitLayer { position: absolute; inset: 0; pointer-events: none; }
+  .map-island-hit { position: absolute; display: none; min-width: 24px; min-height: 24px; padding: 0;
+    transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    background: transparent; border: 0; border-radius: 50%; }
+  #mapLabel { position: absolute; left: 7px; top: 6px; color: #fff7dc; pointer-events: none;
+    font: 900 9px/1 system-ui, sans-serif; letter-spacing: 0.12em; text-shadow: 0 1px 2px rgba(0,79,104,.55); }
+  #mapToggle { position: absolute; right: 6px; top: 5px; width: 28px; height: 28px; display: grid;
+    place-items: center; padding: 0; pointer-events: auto; cursor: pointer; color: #fff7dc;
+    background: rgba(0,96,127,0.78); border: 1px solid rgba(255,255,255,0.34); border-radius: 50%; }
+  #mapToggle svg { width: 14px; height: 14px; pointer-events: none; }
+  #mapToggle .close-icon { display: none; font: 800 18px/1 system-ui, sans-serif; transform: translateY(-1px); }
+  #mapPanel.expanded #mapToggle .expand-icon { display: none; }
+  #mapPanel.expanded #mapToggle .close-icon { display: block; }
+  #mapFooter { display: none; }
+  #mapPanel.expanded #mapFooter { flex: 0 0 auto; display: flex; flex-direction: column; gap: 9px;
+    padding: 10px 12px 13px; background: rgba(1,68,88,.97); border-top: 2px solid rgba(220,252,239,.34); }
+  #fullTourBtn { align-self: center; min-width: 126px; padding: 11px 18px; pointer-events: auto; cursor: pointer;
+    color: #fff; background: #ff784f; border: 2px solid rgba(255,248,220,.92); border-radius: 999px;
+    font: 900 14px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .035em;
+    box-shadow: 0 4px 0 rgba(1,83,112,.38), 0 8px 18px rgba(0,70,94,.22); }
+  #fullTourBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(1,83,112,.38), 0 5px 12px rgba(0,70,94,.18); }
+  #radarBtn { position: absolute; left: 8px; top: 25px; z-index: 4; display: none;
+    padding: 7px 9px; pointer-events: auto; cursor: pointer; color: #eafff6;
+    background: rgba(1,67,84,.84); border: 1px solid rgba(225,255,240,.58); border-radius: 8px;
+    font: 900 9px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em;
+    box-shadow: 0 2px 0 rgba(0,42,55,.36); }
+  #radarBtn.off { color: #acd2d2; background: rgba(1,67,84,.62); }
+  #mapPanel.expanded #radarBtn { display: block; }
+  #radarLegend { position: absolute; left: 9px; top: 59px; z-index: 3; display: none;
+    align-items: center; gap: 5px; color: rgba(243,255,245,.92); pointer-events: none;
+    font: 800 9px/1 system-ui, -apple-system, "Segoe UI", sans-serif; text-shadow: 0 1px 2px rgba(0,35,48,.8); }
+  #radarLegend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  #mapPanel.expanded #radarLegend { display: flex; }
+  #mapPanel.fishing-hidden { display: none; }
+  #autopilotEta { position: absolute; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom));
+    z-index: 2; transform: translateX(-50%) translateY(5px); pointer-events: none; opacity: 0;
+    color: #fff8df; text-align: center; white-space: nowrap;
+    font: 850 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .025em;
+    text-shadow: 0 2px 5px rgba(0,70,94,.78);
+    transition: opacity .18s ease, transform .18s ease; }
+  #autopilotEta.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #autopilotStatus { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 2; min-width: 146px; transform: translateX(-50%) translateY(8px); padding: 11px 18px;
+    pointer-events: none; opacity: 0; color: #fff8df; background: rgba(5,126,151,.94);
+    border: 2px solid rgba(255,255,255,.76); border-radius: 999px; text-align: center;
+    font: 950 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .035em;
+    appearance: none; -webkit-appearance: none;
+    box-shadow: 0 5px 0 rgba(1,83,112,.34), 0 10px 22px rgba(0,70,94,.20);
+    transition: opacity .18s ease, transform .18s ease, box-shadow .12s ease; }
+  #autopilotStatus.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #autopilotStatus.cancelable { pointer-events: auto; cursor: pointer; }
+  #autopilotStatus.cancelable:active { transform: translateX(-50%) translateY(2px);
+    box-shadow: 0 3px 0 rgba(1,83,112,.34), 0 7px 16px rgba(0,70,94,.18); }
+  #autopilotStatus.fade-out { opacity: 0; transform: translateX(-50%) translateY(7px);
+    pointer-events: none; transition-duration: .75s; }
+  #sellPrompt { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 3;
+    min-width: 178px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 10px 17px 10px 11px; pointer-events: none; cursor: pointer;
+    opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(10px);
+    col
