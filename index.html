@@ -813,4 +813,422 @@ window.AtollBuildInfo = Object.freeze({
     'cel-shaded-bow-wake',
     'hard-step-sun-glitter',
     'jacobian-whitecaps-lingering-foam',
-    'one-th
+    'one-thumb-regression-check'
+  ])
+});
+/* ================= utils ================= */
+const TAU = Math.PI * 2;
+// Temporary development switch: restore the title screen by setting this to true.
+const SHOW_START_SCREEN = false;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+
+/* ================= haptics ================= */
+// These are the game's two haptic trigger points. The browser adapter intentionally
+// uses only the standard Vibration API and silently does nothing where it is absent
+// (including iOS Safari/webviews). A future native shell can bind CoreHaptics to the
+// same hooks with AtollHaptics.bindAdapter({ startWeatherRumble,
+// stopWeatherRumble, lightningSpike }).
+const Haptics = (() => {
+  let adapter = null;
+  let weatherActive = false;
+  let weatherTimer = 0;
+
+  const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  const pageVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  function webVibrate(pattern) {
+    if (!canVibrate()) return false;
+    try { return navigator.vibrate(pattern); } catch (_) { return false; }
+  }
+  function callAdapter(method, value) {
+    if (!adapter || typeof adapter[method] !== 'function') return false;
+    try { adapter[method](value); return true; } catch (_) { return false; }
+  }
+  function clearWeatherPulse() {
+    if (weatherTimer) clearTimeout(weatherTimer);
+    weatherTimer = 0;
+    webVibrate(0);
+  }
+  function pulseWeather() {
+    if (!weatherActive || !pageVisible()) return;
+    // Short, widely spaced pulses read as a low background rumble without
+    // monopolizing the vibration motor or turning the storm into a constant buzz.
+    webVibrate([28, 95, 18]);
+    weatherTimer = setTimeout(pulseWeather, 420);
+  }
+  function startWeatherRumble() {
+    if (weatherActive) return;
+    weatherActive = true;
+    if (!pageVisible()) return;
+    if (!callAdapter('startWeatherRumble')) pulseWeather();
+  }
+  function stopWeatherRumble() {
+    if (!weatherActive) return;
+    weatherActive = false;
+    clearWeatherPulse();
+    callAdapter('stopWeatherRumble');
+  }
+  function setBadWeather(active) {
+    if (active) startWeatherRumble();
+    else stopWeatherRumble();
+  }
+  function lightningSpike(intensity) {
+    if (!pageVisible()) return;
+    const strength = clamp(intensity == null ? 1 : intensity, 0, 1);
+    if (callAdapter('lightningSpike', strength)) return;
+    webVibrate([Math.round(55 + strength * 35)]);
+  }
+  function bindAdapter(nextAdapter) {
+    const wasActive = weatherActive;
+    if (wasActive) callAdapter('stopWeatherRumble');
+    clearWeatherPulse();
+    adapter = nextAdapter || null;
+    if (wasActive && pageVisible()) {
+      if (!callAdapter('startWeatherRumble')) pulseWeather();
+    }
+  }
+  function handleVisibility() {
+    if (!pageVisible()) {
+      clearWeatherPulse();
+      if (weatherActive) callAdapter('stopWeatherRumble');
+    } else if (weatherActive) {
+      if (!callAdapter('startWeatherRumble')) pulseWeather();
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibility);
+  return { bindAdapter, setBadWeather, startWeatherRumble, stopWeatherRumble, lightningSpike };
+})();
+window.AtollHaptics = Haptics;
+
+/* ================= audio ================= */
+// Everything here is synthesized at runtime. The continuous beds are intentionally
+// restrained so the ocean stays calm and the fishing cues remain easy to hear.
+let AC = null, masterGain = null, sfxGain = null, musicGain = null, ambienceGain = null, muted = false;
+let engineGain = null, engineLow = null, engineHigh = null, enginePulse = null;
+let windGain = null, windFilter = null, waterGain = null, waterFilter = null;
+let rainGain = null, rainFilter = null;
+let wildlifeBus = null;
+const wildlifeNodes = {};
+let wildlifeVoices = 0, schoolSplashCooldown = 0;
+let nextMusicTime = 0, musicStep = 0, gullCryTimer = 5, audioUnlocking = false;
+const MUSIC_CHORDS = [
+  [73.42, 110.00, 146.83], // Dm
+  [58.27, 87.31, 116.54], // Bb
+  [65.41, 98.00, 130.81], // C
+  [55.00, 82.41, 110.00]  // Am
+];
+const MUSIC_MOTIF = [293.66, 220.00, 349.23, 329.63];
+
+/* ---- proximity wildlife audio (life.1) ----
+   Every species voice is an occasional synthesized event, never a loop.
+   One nearest-instance distance per species is computed per frame into the
+   preallocated wildlifeState records (no per-frame allocations in the audio
+   path); each species owns a gain node under one wildlife bus, so call
+   loudness follows a smooth proximity law — silent beyond `range`, full at
+   `full` — with clean per-species gain control left ready for the queued
+   day/night pass. All of it rides the existing ambience bus, so the master
+   mute and the Set Sail gesture gate own wildlife exactly like every other
+   sound. Storms duck the bright voices hard; whale song and beast lows
+   mostly persist, and a beast voice is capped well under the storm bed. */
+const WILDLIFE = {
+  gull:    { range: 60,  full: 14, max: 1.0,  timerMin: 5,   timerMax: 12  },
+  petrel:  { range: 50,  full: 11, max: 0.65, timerMin: 4,   timerMax: 10  },
+  dolphin: { range: 30,  full: 8,  max: 0.9,  timerMin: 2.2, timerMax: 5.5 },
+  whale:   { range: 135, full: 50, max: 1.0,  timerMin: 15,  timerMax: 30  },
+  turtle:  { range: 18,  full: 6,  max: 1.0,  timerMin: 0,   timerMax: 0   },
+  school:  { range: 32,  full: 9,  max: 0.8,  timerMin: 0,   timerMax: 0   },
+  beast:   { range: 90,  full: 28, max: 0.8,  timerMin: 6,   timerMax: 14  }
+};
+const WILDLIFE_VOICE_CAP = 7;
+const WILDLIFE_CALL_DUR = { gull: 1.0, petrel: 0.7, dolphin: 1.1, whale: 12, turtle: 0.5, school: 0.5, beast: 2.8 };
+const wildlifeState = {};
+const wildlifeStats = {};
+for (const key of Object.keys(WILDLIFE)) {
+  wildlifeState[key] = { dist: Infinity, count: 0, x: 0, z: 0, pan: 0, gain: 0, target: 0,
+    timer: 3 + Math.random() * 4, type: null, kissDist: Infinity };
+  wildlifeStats[key] = { calls: 0, lastAt: -1 };
+}
+function proximity01(dist, cfg) {
+  if (dist == null || !isFinite(dist) || dist >= cfg.range) return 0;
+  if (dist <= cfg.full) return 1;
+  const t = 1 - (dist - cfg.full) / (cfg.range - cfg.full);
+  return t * t * (3 - 2 * t);
+}
+
+function makeNoiseBuffer(seconds, brown) {
+  const n = Math.floor(AC.sampleRate * seconds);
+  const buf = AC.createBuffer(1, n, AC.sampleRate);
+  const ch = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) {
+    const white = Math.random() * 2 - 1;
+    last = brown ? last * 0.985 + white * 0.075 : white;
+    ch[i] = clamp(last, -1, 1);
+  }
+  return buf;
+}
+function makeLoopingNoise(buffer, destination) {
+  const src = AC.createBufferSource();
+  src.buffer = buffer; src.loop = true; src.connect(destination); src.start();
+  return src;
+}
+function audioInit() {
+  if (AC && AC.state !== 'closed') return true;
+  try {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return false;
+    AC = new AudioContextCtor();
+    masterGain = AC.createGain(); masterGain.gain.value = muted ? 0 : 0.68;
+    const limiter = AC.createDynamicsCompressor();
+    limiter.threshold.value = -15; limiter.knee.value = 12; limiter.ratio.value = 4;
+    limiter.attack.value = 0.025; limiter.release.value = 0.28;
+    masterGain.connect(limiter); limiter.connect(AC.destination);
+
+    sfxGain = AC.createGain(); sfxGain.gain.value = 0.90; sfxGain.connect(masterGain);
+    musicGain = AC.createGain(); musicGain.gain.value = 0.38; musicGain.connect(masterGain);
+    ambienceGain = AC.createGain(); ambienceGain.gain.value = 0.50; ambienceGain.connect(masterGain);
+
+    // A rounded two-cylinder putter. The pulse oscillator modulates the common gain,
+    // while updateAudio continuously follows throttle and actual hull speed.
+    engineGain = AC.createGain(); engineGain.gain.value = 0.065; engineGain.connect(ambienceGain);
+    const engineFilter = AC.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 180;
+    engineFilter.Q.value = 1.2; engineFilter.connect(engineGain);
+    engineLow = AC.createOscillator(); engineLow.type = 'triangle'; engineLow.frequency.value = 43;
+    engineHigh = AC.createOscillator(); engineHigh.type = 'sine'; engineHigh.frequency.value = 86;
+    const highMix = AC.createGain(); highMix.gain.value = 0.30;
+    engineLow.connect(engineFilter); engineHigh.connect(highMix); highMix.connect(engineFilter);
+    enginePulse = AC.createOscillator(); enginePulse.type = 'sine'; enginePulse.frequency.value = 1.55;
+    const pulseDepth = AC.createGain(); pulseDepth.gain.value = 0.018;
+    enginePulse.connect(pulseDepth); pulseDepth.connect(engineGain.gain);
+    engineLow.start(); engineHigh.start(); enginePulse.start();
+
+    // Separate filtered noise beds prevent the wind and water from sounding like one hiss.
+    const windHP = AC.createBiquadFilter(); windHP.type = 'highpass'; windHP.frequency.value = 85;
+    windFilter = AC.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 720; windFilter.Q.value = 0.45;
+    windGain = AC.createGain(); windGain.gain.value = 0.035;
+    makeLoopingNoise(makeNoiseBuffer(7, true), windHP);
+    windHP.connect(windFilter); windFilter.connect(windGain); windGain.connect(ambienceGain);
+    const windSwell = AC.createOscillator(); windSwell.type = 'sine'; windSwell.frequency.value = 0.055;
+    const windDepth = AC.createGain(); windDepth.gain.value = 0.012;
+    windSwell.connect(windDepth); windDepth.connect(windGain.gain); windSwell.start();
+
+    const waterHP = AC.createBiquadFilter(); waterHP.type = 'highpass'; waterHP.frequency.value = 110;
+    waterFilter = AC.createBiquadFilter(); waterFilter.type = 'lowpass'; waterFilter.frequency.value = 580; waterFilter.Q.value = 0.7;
+    waterGain = AC.createGain(); waterGain.gain.value = 0.055;
+    makeLoopingNoise(makeNoiseBuffer(5, false), waterHP);
+    waterHP.connect(waterFilter); waterFilter.connect(waterGain); waterGain.connect(ambienceGain);
+    const waterSwell = AC.createOscillator(); waterSwell.type = 'sine'; waterSwell.frequency.value = 0.19;
+    const waterDepth = AC.createGain(); waterDepth.gain.value = 0.016;
+    waterSwell.connect(waterDepth); waterDepth.connect(waterGain.gain); waterSwell.start();
+
+    // A separate broad rain bed stays silent in fair weather and fades in as a
+    // precipitation cell reaches the tug. Keeping it separate from wind and waves
+    // gives storms a wet, close texture rather than simply making the ocean louder.
+    const rainHP = AC.createBiquadFilter(); rainHP.type = 'highpass'; rainHP.frequency.value = 900;
+    rainFilter = AC.createBiquadFilter(); rainFilter.type = 'lowpass'; rainFilter.frequency.value = 5200;
+    rainGain = AC.createGain(); rainGain.gain.value = 0;
+    makeLoopingNoise(makeNoiseBuffer(4, false), rainHP);
+    rainHP.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(ambienceGain);
+
+    // Wildlife bus: one gain per species under a single wildlife gain, all
+    // riding the ambience bus so the existing mute owns every call.
+    wildlifeBus = AC.createGain(); wildlifeBus.gain.value = 0.9; wildlifeBus.connect(ambienceGain);
+    for (const key of Object.keys(WILDLIFE)) {
+      const g = AC.createGain(); g.gain.value = 0; g.connect(wildlifeBus);
+      wildlifeNodes[key] = g;
+      wildlifeState[key].timer = rand(WILDLIFE[key].timerMin || 2, WILDLIFE[key].timerMax || 6);
+    }
+
+    nextMusicTime = AC.currentTime + 0.10;
+    gullCryTimer = rand(4, 9);
+    return true;
+  } catch (e) {
+    AC = masterGain = sfxGain = musicGain = ambienceGain = null;
+    wildlifeBus = null;
+    return false;
+  }
+}
+function tone(f, d, type, v, delay) {
+  if (!AC || muted) return;
+  type = type || 'sine'; v = v || 0.2; delay = delay || 0;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  const t0 = AC.currentTime + delay;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(v, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g); g.connect(sfxGain || masterGain); o.start(t0); o.stop(t0 + d + 0.05);
+}
+function noiseBurst(dur, cutoff, vol) {
+  if (!AC || muted) return;
+  const n = Math.floor(AC.sampleRate * dur);
+  const buf = AC.createBuffer(1, n, AC.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
+  const g = AC.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(sfxGain || masterGain); src.start();
+}
+function schedulePad(freqs, when) {
+  if (!AC) return;
+  const filter = AC.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 430; filter.Q.value = 0.55;
+  const gain = AC.createGain();
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(0.044, when + 0.9);
+  gain.gain.setValueAtTime(0.044, when + 6.1);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 9.4);
+  filter.connect(gain); gain.connect(musicGain);
+  freqs.forEach((f, i) => {
+    const o = AC.createOscillator(); o.type = i === 0 ? 'triangle' : 'sine';
+    o.frequency.value = f; o.detune.value = (i - 1) * 3;
+    o.connect(filter); o.start(when); o.stop(when + 9.6);
+  });
+}
+function scheduleLonelyNote(freq, when) {
+  if (!AC) return;
+  const filter = AC.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 1050; filter.Q.value = 0.8;
+  const gain = AC.createGain();
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(0.035, when + 0.035);
+  gain.gain.exponentialRampToValueAtTime(0.011, when + 0.72);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 2.7);
+  filter.connect(gain); gain.connect(musicGain);
+  const body = AC.createOscillator(); body.type = 'triangle'; body.frequency.value = freq;
+  const air = AC.createOscillator(); air.type = 'sine'; air.frequency.value = freq * 2.002;
+  const airGain = AC.createGain(); airGain.gain.value = 0.16;
+  body.connect(filter); air.connect(airGain); airGain.connect(filter);
+  body.start(when); air.start(when); body.stop(when + 2.8); air.stop(when + 2.8);
+}
+function scheduleMusic() {
+  if (!AC || !musicGain) return;
+  while (nextMusicTime < AC.currentTime + 1.4) {
+    const step = musicStep % MUSIC_CHORDS.length;
+    schedulePad(MUSIC_CHORDS[step], nextMusicTime);
+    // Two spare notes per 32-second circuit keep the motif lonely rather than melodic wallpaper.
+    if (step === 0 || step === 2) {
+      const n = step === 0 ? musicStep : musicStep + 1;
+      scheduleLonelyNote(MUSIC_MOTIF[n % MUSIC_MOTIF.length], nextMusicTime + 3.35);
+      scheduleLonelyNote(MUSIC_MOTIF[(n + 1) % MUSIC_MOTIF.length], nextMusicTime + 5.55);
+    }
+    nextMusicTime += 8;
+    musicStep++;
+  }
+}
+function gullCry(pan, dest) {
+  if (!AC || muted) return;
+  const start = AC.currentTime;
+  const target = dest || ambienceGain;
+  const panner = AC.createStereoPanner ? AC.createStereoPanner() : null;
+  if (panner) panner.pan.value = clamp(pan, -0.8, 0.8);
+  const output = panner || target;
+  if (panner) panner.connect(target);
+  for (let call = 0; call < 2; call++) {
+    const t0 = start + call * 0.42;
+    const o = AC.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(760 + call * 80, t0);
+    o.frequency.exponentialRampToValueAtTime(1180 + call * 70, t0 + 0.13);
+    o.frequency.exponentialRampToValueAtTime(680 + call * 45, t0 + 0.48);
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.042, t0 + 0.045);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+    o.connect(g); g.connect(output); o.start(t0); o.stop(t0 + 0.54);
+  }
+}
+function audibleGull() {
+  if (!G.started || !proj || !view) return null;
+  const pv = new Float32Array(16); mul44(pv, proj, view);
+  let best = null, bestD = 70;
+  for (const g of gulls) {
+    const a = g.a + T * g.v;
+    const x = g.home.x + Math.cos(a) * g.r, z = g.home.z + Math.sin(a) * g.r;
+    const y = g.y + Math.sin(T * 0.8 + g.a * 3.0) * 0.45;
+    const d = dist2(boat.x, boat.z, x, z);
+    if (d > bestD) continue;
+    const cx = pv[0] * x + pv[4] * y + pv[8] * z + pv[12];
+    const cy = pv[1] * x + pv[5] * y + pv[9] * z + pv[13];
+    const cw = pv[3] * x + pv[7] * y + pv[11] * z + pv[15];
+    if (cw <= 0) continue;
+    const sx = cx / cw, sy = cy / cw;
+    if (Math.abs(sx) > 1.12 || Math.abs(sy) > 1.18) continue;
+    bestD = d; best = { pan: sx * 0.72, distance: d };
+  }
+  return best;
+}
+/* ---- wildlife voices: occasional synthesized events, proximity-gated ---- */
+function wildOut(species, pan) {
+  const node = wildlifeNodes[species];
+  if (!node) return null;
+  if (AC.createStereoPanner) {
+    const p = AC.createStereoPanner();
+    p.pan.value = clamp(pan || 0, -0.85, 0.85);
+    p.connect(node);
+    return p;
+  }
+  return node;
+}
+function petrelCall(pan) {
+  const out = wildOut('petrel', pan); if (!out) return false;
+  const t0 = AC.currentTime;
+  // Soft chirring: a short chatter of small rising chirps, well under a gull.
+  for (let i = 0; i < 4; i++) {
+    const s = t0 + i * 0.13;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    const f = 2100 + (i % 2) * 260;
+    o.frequency.setValueAtTime(f, s);
+    o.frequency.exponentialRampToValueAtTime(f * 1.25, s + 0.05);
+    o.frequency.exponentialRampToValueAtTime(f * 0.9, s + 0.10);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.055, s + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.11);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + 0.13);
+  }
+  return true;
+}
+function dolphinCall(pan) {
+  const out = wildOut('dolphin', pan); if (!out) return false;
+  const t0 = AC.currentTime;
+  // An accelerating click train, then one short whistle phrase.
+  for (let i = 0; i < 9; i++) {
+    const s = t0 + i * 0.035 + i * i * 0.004;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'square'; o.frequency.value = 2600 + Math.random() * 600;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.045, s + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.03);
+    o.connect(g); g.connect(out); o.start(s); o.stop(s + 0.04);
+  }
+  const ws = t0 + 0.38;
+  const w = AC.createOscillator(), wg = AC.createGain();
+  w.type = 'sine';
+  w.frequency.setValueAtTime(1250, ws);
+  w.frequency.exponentialRampToValueAtTime(2350, ws + 0.28);
+  w.frequency.exponentialRampToValueAtTime(1750, ws + 0.55);
+  wg.gain.setValueAtTime(0.0001, ws);
+  wg.gain.exponentialRampToValueAtTime(0.045, ws + 0.06);
+  wg.gain.exponentialRampToValueAtTime(0.0001, ws + 0.60);
+  w.connect(wg); wg.connect(out); w.start(ws); w.stop(ws + 0.65);
+  return true;
+}
+function whaleSong(pan) {
+  const out = wildOut('whale', pan); if (!out) return false;
+  // Low, slow descending moans with a quiet sub-octave — the long-range voice.
+  const notes = [[118, 74, 3.4], [98, 62, 4.0], [110, 68, 4.6]];
+  let s = AC.currentTime;
+  for (const [f0, f1, d] of notes) {
+    const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = 'sine'; f.type = 'lowpass'; f.frequency.value = 420;
+    o.frequency.setValueAtTime(f0, s);
+    o.frequency.exponentialRampToValueAtTime(f1, s + d);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.15, s + d * 0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    o.connect(f); f.connect(g); g.connect(out); o.start(s); o.stop(s + d + 0.05);
+    const o2 = AC.createOscillator(), g2 = AC.createGain();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(f0 * 0.5, s);
+    o2.frequency.exponentialRampToValueAtTime(f1 *
