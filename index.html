@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- ATOLL_BUILD=2026.12.24-wideworld.1 -->
+<!-- ATOLL_BUILD=2026.12.24-vastworld.1 -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Atoll - a tiny fishing tale</title>
-<meta name="description" content="Sail a tiny tug around a wide tropical atoll, big green landmasses, and a snowy north with orca pods. Fish, dive, race Jason, build your boat, trade gifts by Wren-post, and watch the aurora.">
+<meta name="description" content="Sail a tiny tug around a vast tropical atoll, huge green landmasses, long open-water voyages, and a snowy north with orca pods. Fish, dive, race Jason, build your boat, trade gifts by Wren-post, and watch the aurora.">
 <meta name="theme-color" content="#0a7d8c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2379d7e8'/%3E%3Ccircle cx='46' cy='15' r='8' fill='%23ffd45a'/%3E%3Cpath d='M8 44q8-6 16 0t16 0 16 0v20H8Z' fill='%230a7d8c'/%3E%3Cpath d='M30 12v26' stroke='%23123c53' stroke-width='3'/%3E%3Cpath d='M32 14l14 20H32Z' fill='%23ff784f'/%3E%3Cpath d='M28 18L17 34h11Z' fill='%23fff3d6'/%3E%3Cpath d='M12 40h40l-6 8H19Z' fill='%23123c53'/%3E%3C/svg%3E">
 <style>
@@ -1719,7 +1719,7 @@
    flags a launch that stalls, instead of a frozen dead button. */
 (function () {
   'use strict';
-  var BUILD = '2026.12.24-offline.1';
+  var BUILD = '2026.12.24-vastworld.1';
   var SAVE_KEY = 'atoll-voyage-v1';
   var btn = document.getElementById('startbtn');
   var startEl = document.getElementById('start');
@@ -1870,7 +1870,7 @@
 <script type="text/plain" id="atollGameSource">
 'use strict';
 window.AtollBuildInfo = Object.freeze({
-  version: '2026.12.24-wideworld.1',
+  version: '2026.12.24-vastworld.1',
   features: Object.freeze([
     'locked-chase-camera',
     'tap-drag-anywhere-to-drive',
@@ -2111,7 +2111,11 @@ window.AtollBuildInfo = Object.freeze({
     'wide-geography',
     'large-landmasses',
     'geography-save-migration',
-    'scripted-wideworld-check'
+    'scripted-wideworld-check',
+    'vast-geography',
+    'much-larger-landmasses',
+    'longer-voyages',
+    'scripted-vastworld-check'
   ])
 });
 /* ================= utils ================= */
@@ -2233,7 +2237,8 @@ if (savedVoyage && savedVoyage.story) {
   story.done = Boolean(savedVoyage.story.done) || story.stage >= 5;
   if (story.done) story.stage = 5;
 }
-const BELL_BUOY = { x: 92, z: 262 };
+/* vastworld.1: re-anchored off Greywatch (67, 347) on the vast chart. */
+const BELL_BUOY = { x: 126, z: 390 };
 function storyBiteMultiplier() {
   if (story.done) return chapter2.done ? 0.855 : 0.90;
   return story.stage >= 1 ? 1.12 : 1;
@@ -2416,15 +2421,18 @@ const DIVE_FIND_DEFS = [
 function diveFindDef(id) { return DIVE_FIND_DEFS.find(def => def.id === id) || null; }
 const diveState = { dives: 0, finds: {}, hold: {}, bestDepth: 0 };
 const aquarium = [];
+/* vastworld.1: buoy fields re-anchored to their home islands on the
+   vast chart and stretched, so each course is a longer race. Medal
+   times below derive from course length, so they stretch with it. */
 const REGATTA_COURSES = [
   { id: 'harbor-sprint', name: 'Harbor Sprint', startName: 'off Tidewater Harbor',
-    buoys: [[103, -138], [71, -103], [37, -81], [22, -118], [52, -155], [86, -172]],
+    buoys: [[191, -258], [151, -207], [102, -175], [80, -229], [123, -283], [173, -307]],
     rivals: ['Capt. Willa', 'Capt. Bram'] },
   { id: 'coconut-run', name: 'Coconut Reach Run', startName: 'off Coconut Reach',
-    buoys: [[138, 59], [185, 37], [241, 42], [280, 71], [253, 118], [192, 128], [145, 103]],
+    buoys: [[255, 106], [323, 83], [404, 90], [461, 133], [422, 201], [333, 215], [265, 179]],
     rivals: ['Capt. Bram', 'Capt. Odette'] },
   { id: 'greywatch-prix', name: 'Greywatch Grand Prix', startName: 'off Greywatch',
-    buoys: [[10, 197], [64, 185], [108, 216], [128, 273], [93, 317], [42, 293], [7, 251]],
+    buoys: [[29, 360], [108, 343], [171, 388], [200, 470], [150, 534], [76, 499], [25, 438]],
     rivals: ['Capt. Odette', 'Capt. Willa'] }
 ];
 function regattaCourseLength(course) {
@@ -3623,8 +3631,8 @@ void main(){
   // mixed all the way to the fog colour at fogFar. Anything culled
   // beyond fogFar therefore pops in fully fogged, never as a floating
   // distant prop, and islands emerge from the horizon haze smoothly.
-  float fogNear = mix(36.0, 6.0, uHurricane);
-  float fogFar = mix(125.0, 26.0, uHurricane);
+  float fogNear = mix(42.0, 6.0, uHurricane);
+  float fogFar = mix(160.0, 26.0, uHurricane);
   float fog = smoothstep(fogNear, fogFar, vFog);
   vec3 stormFog = mix(uFog, vec3(0.035, 0.095, 0.12), uStorm);
   stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.72);
@@ -3680,7 +3688,7 @@ void main(){
   c *= uDayCol; // daynight.1: same time-of-day grade as CEL_FS
   vec3 stormFog = mix(uFog, vec3(0.035, 0.095, 0.12), uStorm);
   stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.72);
-  c = mix(c, stormFog, smoothstep(mix(36.0, 6.0, uHurricane), mix(125.0, 26.0, uHurricane), vFog));
+  c = mix(c, stormFog, smoothstep(mix(42.0, 6.0, uHurricane), mix(160.0, 26.0, uHurricane), vFog));
   gl_FragColor = vec4(c, 1.0);
 }`;
 /* Creature shader: the cel model plus skeletonless vertex life. A travelling
@@ -4217,7 +4225,7 @@ void main(){
 
   vec3 stormFog = mix(uFog, vec3(0.025, 0.075, 0.10), uStorm);
   stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.82);
-  col = mix(col, stormFog, smoothstep(mix(40.0, 8.0, uHurricane), mix(125.0, 27.0, uHurricane), vFog) * mix(0.97, 0.99, uHurricane));
+  col = mix(col, stormFog, smoothstep(mix(46.0, 8.0, uHurricane), mix(160.0, 27.0, uHurricane), vFog) * mix(0.97, 0.99, uHurricane));
   gl_FragColor = vec4(col, 1.0);
 }`;
 const SKY_VS = `
@@ -4439,7 +4447,7 @@ void main(){
   col = mix(col, col * vec3(0.34, 0.46, 0.50), uStorm * 0.82);
   col = mix(col, col * vec3(0.52, 0.56, 0.58), uHurricane * 0.66);
   col *= uDayCol; // daynight.1: same time-of-day grade as CEL_FS
-  float fogF = smoothstep(mix(36.0, 6.0, uHurricane), mix(125.0, 26.0, uHurricane), vFog);
+  float fogF = smoothstep(mix(42.0, 6.0, uHurricane), mix(160.0, 26.0, uHurricane), vFog);
   vec3 stormFog = mix(uFog, vec3(0.035, 0.095, 0.12), uStorm);
   stormFog = mix(stormFog, vec3(0.36, 0.40, 0.43), uHurricane * 0.72);
   col = mix(col, stormFog, fogF);
@@ -4621,7 +4629,7 @@ void main(){
   // Horizon fog owns distant lights too: they dim into the haze on
   // the same range as the islands they belong to, never floating
   // bright over a fogged-out shore.
-  vFogFade = 1.0 - smoothstep(36.0, 125.0, distance(uCam, aPos));
+  vFogFade = 1.0 - smoothstep(42.0, 160.0, distance(uCam, aPos));
 }`;
 const NLIGHT_FS = `
 precision mediump float;
@@ -5096,8 +5104,12 @@ let meshEmissive = [0, 0, 0]; // offline.1: spectral glow for the ghost ship
 /* offline.1 horizon fog + LOD fade. FOG_FAR is where every world
    shader reaches the full fog colour; CPU culling sits beyond it, so
    pop-in always happens inside the fog. Small props additionally
-   alpha-fade across their LOD band (lodFade) instead of snapping. */
-const FOG_NEAR = 36, FOG_FAR = 125, LOD_CULL = 132;
+   alpha-fade across their LOD band (lodFade) instead of snapping.
+   vastworld.1 stretches the range (125 to 160): a landmass coast
+   is now 170-plus units deep, and at the old range its hills and
+   forest fogged out before the beach even arrived, so the big
+   land read as a pale sandbar. The water patch grows with it. */
+const FOG_NEAR = 42, FOG_FAR = 160, LOD_CULL = 168;
 function lodFade(distance, fadeNear, fadeFar) {
   const t = clamp((fadeFar - distance) / Math.max(fadeFar - fadeNear, 0.001), 0, 1);
   return t * t * (3 - 2 * t);
@@ -6048,15 +6060,21 @@ function buildIsland(r, seed, type, north, isl) {
   const cap = north ? (volcanic ? [0.30, 0.34, 0.38] : landmass ? [0.76, 0.86, 0.90] : [0.94, 0.97, 1.0])
     : volcanic ? [0.16, 0.47, 0.23] : spire ? [0.20, 0.53, 0.29] : reef ? [0.31, 0.72, 0.37] : mangrove ? [0.10, 0.48, 0.26] : landmass ? [0.10, 0.52, 0.24] : [0.14, 0.64, 0.29];
   // Every island keeps an angular coast, but silhouette, height and color vary by archetype.
-  let i0 = pCyl(g, r, r * (reef ? 1.28 : 1.16), reef ? 0.34 : 0.72, landmass ? 24 : 14, beach[0], beach[1], beach[2]);
+  let i0 = pCyl(g, r, r * (reef ? 1.28 : 1.16), reef ? 0.34 : 0.72, landmass ? 40 : 14, beach[0], beach[1], beach[2]);
   for (let i = i0; i < g.n; i++) {
     const ix = i * 3, x = g.pos[ix], z = g.pos[ix + 2];
     const a = Math.atan2(z, x);
-    const jag = 0.92 + Math.sin(a * 3.0 + seed) * (landmass ? 0.085 : 0.055) + Math.sin(a * 7.0 - seed) * (landmass ? 0.055 : 0.035) + (landmass ? Math.sin(a * 11.0 + seed * 2.3) * 0.025 : 0);
+    // vastworld.1: a landmass coast wobbles less in relative terms.
+    // At r ~100 the old +-16% jag left a 25-unit tan beach ring that
+    // waves split into a floating sandbar, and its 0.755r inner
+    // reach capped how wide the green cap could grow.
+    const jag = landmass
+      ? 0.97 + Math.sin(a * 3.0 + seed) * 0.05 + Math.sin(a * 7.0 - seed) * 0.03 + Math.sin(a * 11.0 + seed * 2.3) * 0.015
+      : 0.92 + Math.sin(a * 3.0 + seed) * 0.055 + Math.sin(a * 7.0 - seed) * 0.035;
     g.pos[ix] *= jag; g.pos[ix + 2] *= jag;
   }
-  bake(g, i0, 0, reef ? -0.26 : -0.12, 0, 0, 0, 0, 1, 1, 1);
-  i0 = pSphere(g, r * (spire ? 0.60 : reef ? 0.68 : 0.74), landmass ? 20 : 12, landmass ? 9 : 6, cap[0], cap[1], cap[2]);
+  bake(g, i0, 0, reef ? -0.26 : landmass ? 0.10 : -0.12, 0, 0, 0, 0, 1, 1, 1);
+  i0 = pSphere(g, r * (spire ? 0.60 : reef ? 0.68 : landmass ? 0.84 : 0.74), landmass ? 30 : 12, landmass ? 12 : 6, cap[0], cap[1], cap[2]);
   for (let i = i0; i < g.n; i++) {
     const ix = i * 3;
     const x = g.pos[ix], y = g.pos[ix + 1], z = g.pos[ix + 2];
@@ -6069,12 +6087,15 @@ function buildIsland(r, seed, type, north, isl) {
   if (landmass) {
     // A big landmass is a small country, not a scaled-up cay: offset
     // hills and a shoulder ridge give it bays, high ground and a
-    // skyline that changes as you sail around it.
+    // skyline that changes as you sail around it. vastworld.1 land
+    // is two and a half times wider, so it carries more hills at
+    // finer resolution or the interior reads as one smooth dome.
     const hills = [[-0.42, 0.18, 0.40, 0.34], [0.38, -0.24, 0.36, 0.30],
-      [0.10, 0.42, 0.30, 0.26], [-0.16, -0.44, 0.33, 0.28], [0.52, 0.30, 0.24, 0.22]];
+      [0.10, 0.42, 0.30, 0.26], [-0.16, -0.44, 0.33, 0.28], [0.52, 0.30, 0.24, 0.22],
+      [-0.58, -0.30, 0.27, 0.24], [0.62, -0.42, 0.25, 0.21], [-0.05, 0.62, 0.23, 0.20]];
     hills.forEach((hill, hi) => {
       const shade = 0.88 + hi * 0.05;
-      const hi0 = pSphere(g, r * hill[2], 14, 7,
+      const hi0 = pSphere(g, r * hill[2], 18, 9,
         Math.min(1, cap[0] * shade + (north ? 0.04 : 0)),
         Math.min(1, cap[1] * shade + (north ? 0.03 : 0.02)),
         Math.min(1, cap[2] * shade));
@@ -6082,18 +6103,18 @@ function buildIsland(r, seed, type, north, isl) {
     });
   }
   const terrainHeightAt = buildTerrainHeightSampler(g, g.idx.length);
-  const crags = reef ? 1 : spire ? 9 : volcanic ? 7 : mangrove ? 2 : landmass ? 16 : 3 + (seed % 3);
+  const crags = reef ? 1 : spire ? 9 : volcanic ? 7 : mangrove ? 2 : landmass ? 30 : 3 + (seed % 3);
   for (let k = 0; k < crags; k++) {
     const a = srnd() * TAU, rr = r * (spire ? (0.20 + srnd() * 0.58) : (0.50 + srnd() * 0.34));
-    const tall = spire ? 2.8 + srnd() * 4.5 : volcanic ? 1.6 + srnd() * 2.8 : 0.72 + srnd() * 1.45;
+    const tall = spire ? 2.8 + srnd() * 4.5 : volcanic ? 1.6 + srnd() * 2.8 : landmass ? 1.5 + srnd() * 3.4 : 0.72 + srnd() * 1.45;
     const rock = north ? [0.62, 0.70, 0.80]
       : volcanic ? [0.34, 0.30, 0.25] : spire ? [0.47, 0.48, 0.39] : [0.55, 0.52, 0.40];
     const rockX = Math.cos(a) * rr, rockZ = Math.sin(a) * rr;
     const rockY = terrainHeightAt(rockX, rockZ);
-    const ri = pSphere(g, 0.46 + srnd() * (spire ? 0.72 : 0.56), 6, 4, rock[0], rock[1], rock[2]);
+    const ri = pSphere(g, landmass ? 0.95 + srnd() * 1.6 : 0.46 + srnd() * (spire ? 0.72 : 0.56), 6, 4, rock[0], rock[1], rock[2]);
     bakeGrounded(g, ri, rockX, rockY == null ? 0 : rockY, rockZ,
       srnd() * 0.45, srnd() * 3, srnd() * 0.28, 0.85 + srnd() * 0.55, tall, 0.8 + srnd() * 0.55);
-    if (k < (spire ? 7 : volcanic ? 4 : 2)) {
+    if (k < (spire ? 7 : volcanic ? 4 : landmass ? 8 : 2)) {
       const toothX = Math.cos(a) * rr * 0.88, toothZ = Math.sin(a) * rr * 0.88;
       const toothY = terrainHeightAt(toothX, toothZ);
       const tooth = pCyl(g, 0.10 + srnd() * 0.08, 0.42 + srnd() * 0.24, tall * (0.9 + srnd() * 0.4), 5, rock[0] * 0.86, rock[1] * 0.90, rock[2] * 0.92);
@@ -6104,9 +6125,12 @@ function buildIsland(r, seed, type, north, isl) {
   // wideworld.1: landmasses carry an elongated, rotated footprint.
   // The whole local mesh (beach, hills, crags) is baked into that
   // footprint, and the height sampler is rebuilt from the baked
-  // triangles so props plant on the visible ground.
+  // triangles so props plant on the visible ground. vastworld.1
+  // flattens the vertical bake a little (0.58 to 0.44): the land is
+  // far wider, and full proportional height would wall off the
+  // chase camera along every coast.
   if (isl && (isl.sx || isl.sz || isl.rot)) {
-    bake(g, 0, 0, 0, 0, 0, isl.rot || 0, 0, isl.sx || 1, landmass ? 0.58 : 1, isl.sz || 1);
+    bake(g, 0, 0, 0, 0, 0, isl.rot || 0, 0, isl.sx || 1, landmass ? 0.44 : 1, isl.sz || 1);
   }
   const mesh = buildMesh(g);
   mesh.heightAt = (isl && (isl.sx || isl.sz || isl.rot))
@@ -7301,72 +7325,100 @@ function waveH(x, z, t) {
   return gerstnerForward(px, pz, t)[1];
 }
 
-/* wideworld.1 geography: the archipelago now fills the whole chart.
-   The old circular boundary and the narrow northern channel are
-   gone. Existing islands keep their names, types, seeds and
-   relative order, spread wider across the map so saved quests,
-   mail and NPC homes migrate by name. Five large landmasses and
-   seven outer islands fill the corners and edges that used to be
-   empty chart. Mostly islands, with some proper land among them.
-   There is no sailing boundary anywhere: the extent below is only
-   where the charted geography sits, for chart framing and for
-   scattering weather, fishing grounds and trash. */
-const GEOGRAPHY = { minX: -820, maxX: 820, minZ: -880, maxZ: 1490 };
-const TROPICAL_MAX_Z = 740;
-const NORTH_MIN_Z = 880;
+/* vastworld.1 geography: much larger land masses, islands spread
+   far wider. Every wideworld.1 position spreads by 1.52 from the
+   origin, ordinary islands grow a little (r x 1.3) so they hold
+   their own on the longer crossings, and the five landmasses grow
+   to r 94-116 (long axes of 316-377 units, against 120-150
+   before): proper countries with coasts you sail along, not
+   scaled-up cays. Names, types, seeds and relative order are
+   unchanged, so saved quests, mail, NPC homes and tours migrate
+   by name, and the save migration below carries boat, treasure
+   and route across by shore offset. Median nearest-neighbour
+   hop is about 306 units, roughly a minute under autopilot;
+   corner to corner is a twelve-minute voyage, which is what
+   offline progress is for. There is still no sailing boundary
+   anywhere: the extent below is only where the charted geography
+   sits, for chart framing and for scattering weather, fishing
+   grounds and trash. */
+const GEOGRAPHY = { minX: -1250, maxX: 1250, minZ: -1340, maxZ: 2270 };
+const TROPICAL_MAX_Z = 1120;
+const NORTH_MIN_Z = 1340;
 const islands = [
-  { name: 'Gannet Haven', type: 'settlement', x: 0, z: -24, r: 8, seed: 11, palms: [[2.8, 1.3, 2.1], [-3.0, 0.2, 1.9]] },
-  { name: 'Needle Teeth', type: 'spire', x: -150, z: 55, r: 9, seed: 23, palms: [] },
-  { name: 'Coconut Reach', type: 'palm', recycling: true, x: 168, z: 88, r: 11, seed: 37, palms: [[-3.4, 2.1, 2.0], [3.0, -1.2, 1.8], [0.4, 4.0, 2.3]] },
-  { name: 'Greywatch', type: 'lighthouse', x: 44, z: 228, r: 8, seed: 51, palms: [[-2.4, -1.8, 1.4]] },
-  { name: 'Cinder Crown', type: 'volcanic', x: -252, z: -184, r: 13, seed: 67, palms: [] },
-  { name: 'Saltmarket', type: 'settlement', x: 268, z: -240, r: 10, seed: 79, palms: [[-2.6, -1.9, 1.7], [3.2, 1.0, 2.0]] },
-  { name: 'Long Shoal', type: 'reef', x: -398, z: 112, r: 15, seed: 97, palms: [[2.8, -0.6, 1.8]] },
-  { name: 'Widow Crags', type: 'spire', x: 402, z: 214, r: 11, seed: 113, palms: [] },
-  { name: 'Morrow Light', type: 'lighthouse', x: -512, z: -336, r: 9, seed: 131, palms: [] },
-  { name: 'Blackglass', type: 'volcanic', x: 558, z: -142, r: 14, seed: 149, palms: [] },
-  { name: 'Fernhook', type: 'palm', x: -94, z: 482, r: 12, seed: 167, palms: [[-3.1, 2.0, 2.0], [2.5, -2.4, 2.1], [3.8, 2.8, 1.7]] },
-  { name: 'Bishop Spires', type: 'spire', x: 212, z: 580, r: 10, seed: 181, palms: [] },
-  { name: 'Farthing Quay', type: 'settlement', x: -606, z: 386, r: 12, seed: 199, palms: [[-3.0, 1.8, 1.8], [3.2, -1.5, 1.6]] },
-  { name: 'Rain Palm', type: 'palm', x: 630, z: 434, r: 13, seed: 223, palms: [[-4.0, 2.7, 2.2], [3.5, -1.6, 2.0], [0.8, 4.7, 1.8]] },
-  { name: 'The Jaw', type: 'spire', x: -760, z: -60, r: 12, seed: 239, palms: [] },
-  { name: 'Last Lantern', type: 'lighthouse', x: 765, z: 95, r: 9, seed: 251, palms: [] },
-  { name: 'Ashen Maw', type: 'volcanic', x: -436, z: 660, r: 15, seed: 269, palms: [] },
-  { name: 'Blue Sand Cay', type: 'reef', x: 426, z: -636, r: 16, seed: 283, palms: [[-3.2, 1.6, 2.0], [4.1, -2.2, 1.9]] },
-  { name: 'Southbreak', type: 'volcanic', x: 0, z: -810, r: 14, seed: 307, palms: [] },
-  { name: 'Northstar', type: 'lighthouse', x: 52, z: 800, r: 10, seed: 331, palms: [] },
-  { name: 'Tidewater Harbor', type: 'settlement', harbor: true, x: 144, z: -170, r: 11, seed: 347, palms: [[3.4, 2.2, 1.9], [-3.2, 3.1, 2.2], [4.2, -2.4, 1.6]] },
-  { name: 'Ember Springs', type: 'volcanic', hot: true, x: -194, z: 372, r: 12, seed: 359, palms: [[-3.6, 2.4, 1.8], [3.8, 3.0, 2.0]] },
-  { name: 'Mangrove Maze', type: 'mangrove', x: 310, z: 46, r: 12, seed: 367, palms: [[-2.8, 1.8, 2.1], [2.6, -2.2, 1.9], [0.4, 3.8, 2.3]] },
-  { name: 'Lowtide Cay', type: 'tide', x: -78, z: -376, r: 13, seed: 379, palms: [[2.6, 1.4, 1.7]] },
-  { name: 'Home Cay', type: 'home', home: true, x: -70, z: -88, r: 10, seed: 401, palms: [[-3.0, 2.0, 2.0], [3.2, -1.8, 1.8]] },
-  { name: 'Museum Cay', type: 'museum', museum: true, x: -240, z: -78, r: 11, seed: 419, palms: [[-3.4, 2.2, 1.9], [3.6, -2.0, 1.7]] },
+  { name: 'Gannet Haven', type: 'settlement', x: 0, z: -36, r: 10, seed: 11, palms: [[2.8, 1.3, 2.1], [-3.0, 0.2, 1.9]] },
+  { name: 'Needle Teeth', type: 'spire', x: -228, z: 84, r: 12, seed: 23, palms: [] },
+  { name: 'Coconut Reach', type: 'palm', recycling: true, x: 255, z: 134, r: 14, seed: 37, palms: [[-3.4, 2.1, 2.0], [3.0, -1.2, 1.8], [0.4, 4.0, 2.3]] },
+  { name: 'Greywatch', type: 'lighthouse', x: 67, z: 347, r: 10, seed: 51, palms: [[-2.4, -1.8, 1.4]] },
+  { name: 'Cinder Crown', type: 'volcanic', x: -383, z: -280, r: 17, seed: 67, palms: [] },
+  { name: 'Saltmarket', type: 'settlement', x: 407, z: -365, r: 13, seed: 79, palms: [[-2.6, -1.9, 1.7], [3.2, 1.0, 2.0]] },
+  { name: 'Long Shoal', type: 'reef', x: -605, z: 170, r: 20, seed: 97, palms: [[2.8, -0.6, 1.8]] },
+  { name: 'Widow Crags', type: 'spire', x: 611, z: 325, r: 14, seed: 113, palms: [] },
+  { name: 'Morrow Light', type: 'lighthouse', x: -778, z: -511, r: 12, seed: 131, palms: [] },
+  { name: 'Blackglass', type: 'volcanic', x: 848, z: -216, r: 18, seed: 149, palms: [] },
+  { name: 'Fernhook', type: 'palm', x: -143, z: 733, r: 16, seed: 167, palms: [[-3.1, 2.0, 2.0], [2.5, -2.4, 2.1], [3.8, 2.8, 1.7]] },
+  { name: 'Bishop Spires', type: 'spire', x: 322, z: 882, r: 13, seed: 181, palms: [] },
+  { name: 'Farthing Quay', type: 'settlement', x: -921, z: 587, r: 16, seed: 199, palms: [[-3.0, 1.8, 1.8], [3.2, -1.5, 1.6]] },
+  { name: 'Rain Palm', type: 'palm', x: 958, z: 660, r: 17, seed: 223, palms: [[-4.0, 2.7, 2.2], [3.5, -1.6, 2.0], [0.8, 4.7, 1.8]] },
+  { name: 'The Jaw', type: 'spire', x: -1155, z: -91, r: 16, seed: 239, palms: [] },
+  { name: 'Last Lantern', type: 'lighthouse', x: 1163, z: 144, r: 12, seed: 251, palms: [] },
+  { name: 'Ashen Maw', type: 'volcanic', x: -663, z: 1003, r: 20, seed: 269, palms: [] },
+  { name: 'Blue Sand Cay', type: 'reef', x: 648, z: -967, r: 21, seed: 283, palms: [[-3.2, 1.6, 2.0], [4.1, -2.2, 1.9]] },
+  { name: 'Southbreak', type: 'volcanic', x: 0, z: -1231, r: 18, seed: 307, palms: [] },
+  { name: 'Northstar', type: 'lighthouse', x: 79, z: 1216, r: 13, seed: 331, palms: [] },
+  { name: 'Tidewater Harbor', type: 'settlement', harbor: true, x: 219, z: -258, r: 14, seed: 347, palms: [[3.4, 2.2, 1.9], [-3.2, 3.1, 2.2], [4.2, -2.4, 1.6]] },
+  { name: 'Ember Springs', type: 'volcanic', hot: true, x: -295, z: 565, r: 16, seed: 359, palms: [[-3.6, 2.4, 1.8], [3.8, 3.0, 2.0]] },
+  { name: 'Mangrove Maze', type: 'mangrove', x: 471, z: 70, r: 16, seed: 367, palms: [[-2.8, 1.8, 2.1], [2.6, -2.2, 1.9], [0.4, 3.8, 2.3]] },
+  { name: 'Lowtide Cay', type: 'tide', x: -119, z: -572, r: 17, seed: 379, palms: [[2.6, 1.4, 1.7]] },
+  { name: 'Home Cay', type: 'home', home: true, x: -106, z: -134, r: 13, seed: 401, palms: [[-3.0, 2.0, 2.0], [3.2, -1.8, 1.8]] },
+  { name: 'Museum Cay', type: 'museum', museum: true, x: -365, z: -119, r: 14, seed: 419, palms: [[-3.4, 2.2, 1.9], [3.6, -2.0, 1.7]] },
   // The north is a wide cold country now, not a channel with a
   // basin behind it. The teeth still stand, far apart, as landmarks.
-  { name: 'Channel Tooth West', type: 'spire', north: true, x: -340, z: 905, r: 9, seed: 433, palms: [] },
-  { name: 'Channel Tooth East', type: 'spire', north: true, x: 360, z: 925, r: 9, seed: 439, palms: [] },
-  { name: 'Pinewatch', type: 'settlement', north: true, x: -250, z: 1120, r: 11, seed: 443, palms: [[-3.2, 2.0, 1.8], [3.4, -1.6, 2.0]] },
-  { name: 'Frostbite Cay', type: 'north', north: true, x: 180, z: 1065, r: 12, seed: 449, palms: [[-3.0, 1.8, 1.9], [3.2, -2.0, 1.7]] },
-  { name: 'Aurora Spire', type: 'spire', north: true, x: 470, z: 1180, r: 10, seed: 457, palms: [] },
-  { name: 'Glacier Reef', type: 'reef', north: true, x: -520, z: 1260, r: 15, seed: 461, palms: [[2.8, -0.8, 1.8]] },
-  { name: 'Emberfrost', type: 'volcanic', hot: true, north: true, x: 390, z: 1335, r: 13, seed: 467, palms: [[-3.4, 2.4, 1.8]] },
-  { name: 'Last Light North', type: 'lighthouse', north: true, x: -30, z: 1430, r: 9, seed: 479, palms: [] },
-  // Five larger landmasses. sx/sz/rot give each an elongated,
+  { name: 'Channel Tooth West', type: 'spire', north: true, x: -517, z: 1376, r: 12, seed: 433, palms: [] },
+  { name: 'Channel Tooth East', type: 'spire', north: true, x: 547, z: 1406, r: 12, seed: 439, palms: [] },
+  { name: 'Pinewatch', type: 'settlement', north: true, x: -380, z: 1702, r: 14, seed: 443, palms: [[-3.2, 2.0, 1.8], [3.4, -1.6, 2.0]] },
+  { name: 'Frostbite Cay', type: 'north', north: true, x: 274, z: 1619, r: 16, seed: 449, palms: [[-3.0, 1.8, 1.9], [3.2, -2.0, 1.7]] },
+  { name: 'Aurora Spire', type: 'spire', north: true, x: 714, z: 1794, r: 13, seed: 457, palms: [] },
+  { name: 'Glacier Reef', type: 'reef', north: true, x: -790, z: 1915, r: 20, seed: 461, palms: [[2.8, -0.8, 1.8]] },
+  { name: 'Emberfrost', type: 'volcanic', hot: true, north: true, x: 593, z: 2029, r: 17, seed: 467, palms: [[-3.4, 2.4, 1.8]] },
+  { name: 'Last Light North', type: 'lighthouse', north: true, x: -46, z: 2174, r: 12, seed: 479, palms: [] },
+  // Five much larger landmasses. sx/sz/rot give each an elongated,
   // rotated footprint; r is the local radius before that stretch.
-  { name: 'Tamarind Wilds', type: 'landmass', landmass: true, x: -640, z: -610, r: 38, sx: 1.55, sz: 0.78, rot: -0.50, seed: 491, palms: [] },
-  { name: 'Saffron Coast', type: 'landmass', landmass: true, x: 645, z: -605, r: 40, sx: 1.45, sz: 0.82, rot: 0.45, seed: 499, palms: [] },
-  { name: 'Windward Highlands', type: 'landmass', landmass: true, x: 700, z: 680, r: 36, sx: 0.82, sz: 1.50, rot: 0.35, seed: 503, palms: [] },
-  { name: 'Boreal Wilds', type: 'landmass', landmass: true, north: true, x: -665, z: 1160, r: 42, sx: 1.50, sz: 0.80, rot: 0.40, seed: 509, palms: [] },
-  { name: 'Aurora Highlands', type: 'landmass', landmass: true, north: true, x: 675, z: 1280, r: 44, sx: 1.45, sz: 0.85, rot: -0.45, seed: 521, palms: [] },
+  { name: 'Tamarind Wilds', type: 'landmass', landmass: true, x: -973, z: -927, r: 98, sx: 1.55, sz: 0.78, rot: -0.50, seed: 491, palms: [] },
+  { name: 'Saffron Coast', type: 'landmass', landmass: true, x: 980, z: -920, r: 104, sx: 1.45, sz: 0.82, rot: 0.45, seed: 499, palms: [] },
+  { name: 'Windward Highlands', type: 'landmass', landmass: true, x: 1064, z: 1034, r: 94, sx: 0.82, sz: 1.50, rot: 0.35, seed: 503, palms: [] },
+  { name: 'Boreal Wilds', type: 'landmass', landmass: true, north: true, x: -1011, z: 1763, r: 110, sx: 1.50, sz: 0.80, rot: 0.40, seed: 509, palms: [] },
+  { name: 'Aurora Highlands', type: 'landmass', landmass: true, north: true, x: 1026, z: 1946, r: 116, sx: 1.45, sz: 0.85, rot: -0.45, seed: 521, palms: [] },
   // Outer islands filling the edges of the chart.
-  { name: 'Ironwood Cay', type: 'palm', x: -735, z: -360, r: 11, seed: 523, palms: [] },
-  { name: 'Pandanus Cay', type: 'palm', x: 735, z: -350, r: 11, seed: 541, palms: [] },
-  { name: 'Gullrest Cay', type: 'palm', x: -720, z: 520, r: 11, seed: 547, palms: [] },
-  { name: 'Sleet Cay', type: 'north', north: true, x: -430, z: 1010, r: 11, seed: 557, palms: [] },
-  { name: 'Firn Cay', type: 'north', north: true, x: 585, z: 1015, r: 11, seed: 563, palms: [] },
-  { name: 'Coral Crown', type: 'reef', x: -300, z: -690, r: 14, seed: 569, palms: [] },
-  { name: 'Tradewind Cay', type: 'palm', x: 300, z: -765, r: 12, seed: 571, palms: [] }
+  { name: 'Ironwood Cay', type: 'palm', x: -1117, z: -547, r: 14, seed: 523, palms: [] },
+  { name: 'Pandanus Cay', type: 'palm', x: 1117, z: -532, r: 14, seed: 541, palms: [] },
+  { name: 'Gullrest Cay', type: 'palm', x: -1094, z: 790, r: 14, seed: 547, palms: [] },
+  { name: 'Sleet Cay', type: 'north', north: true, x: -654, z: 1535, r: 14, seed: 557, palms: [] },
+  { name: 'Firn Cay', type: 'north', north: true, x: 889, z: 1543, r: 14, seed: 563, palms: [] },
+  { name: 'Coral Crown', type: 'reef', x: -456, z: -1049, r: 18, seed: 569, palms: [] },
+  { name: 'Tradewind Cay', type: 'palm', x: 456, z: -1163, r: 16, seed: 571, palms: [] }
 ];
+/* Where every island sat on the wideworld.1 chart, for migrating
+   a saved voyage onto the vast chart: [x, z, r, sx, sz, rot], so
+   migration can preserve a point's offset from the shoreline
+   itself, which matters when the land under it grew. */
+const WIDEWORLD_ISLAND_POS = {
+  'Gannet Haven': [0, -24, 8], 'Needle Teeth': [-150, 55, 9], 'Coconut Reach': [168, 88, 11],
+  'Greywatch': [44, 228, 8], 'Cinder Crown': [-252, -184, 13], 'Saltmarket': [268, -240, 10],
+  'Long Shoal': [-398, 112, 15], 'Widow Crags': [402, 214, 11], 'Morrow Light': [-512, -336, 9],
+  'Blackglass': [558, -142, 14], 'Fernhook': [-94, 482, 12], 'Bishop Spires': [212, 580, 10],
+  'Farthing Quay': [-606, 386, 12], 'Rain Palm': [630, 434, 13], 'The Jaw': [-760, -60, 12],
+  'Last Lantern': [765, 95, 9], 'Ashen Maw': [-436, 660, 15], 'Blue Sand Cay': [426, -636, 16],
+  'Southbreak': [0, -810, 14], 'Northstar': [52, 800, 10], 'Tidewater Harbor': [144, -170, 11],
+  'Ember Springs': [-194, 372, 12], 'Mangrove Maze': [310, 46, 12], 'Lowtide Cay': [-78, -376, 13],
+  'Home Cay': [-70, -88, 10], 'Museum Cay': [-240, -78, 11], 'Channel Tooth West': [-340, 905, 9],
+  'Channel Tooth East': [360, 925, 9], 'Pinewatch': [-250, 1120, 11], 'Frostbite Cay': [180, 1065, 12],
+  'Aurora Spire': [470, 1180, 10], 'Glacier Reef': [-520, 1260, 15], 'Emberfrost': [390, 1335, 13],
+  'Last Light North': [-30, 1430, 9], 'Tamarind Wilds': [-640, -610, 38, 1.55, 0.78, -0.50], 'Saffron Coast': [645, -605, 40, 1.45, 0.82, 0.45],
+  'Windward Highlands': [700, 680, 36, 0.82, 1.50, 0.35], 'Boreal Wilds': [-665, 1160, 42, 1.50, 0.80, 0.40], 'Aurora Highlands': [675, 1280, 44, 1.45, 0.85, -0.45],
+  'Ironwood Cay': [-735, -360, 11], 'Pandanus Cay': [735, -350, 11], 'Gullrest Cay': [-720, 520, 11],
+  'Sleet Cay': [-430, 1010, 11], 'Firn Cay': [585, 1015, 11], 'Coral Crown': [-300, -690, 14],
+  'Tradewind Cay': [300, -765, 12]
+};
 /* Where every island sat before the wide geography, for migrating
    a saved voyage: boat, treasure and offline route land in the
    same relative spot on the new chart. */
@@ -7384,6 +7436,10 @@ const LEGACY_ISLAND_POS = {
   'Pinewatch': [-128, 912], 'Frostbite Cay': [102, 868], 'Aurora Spire': [238, 962],
   'Glacier Reef': [-248, 1024], 'Emberfrost': [196, 1086], 'Last Light North': [-12, 1148]
 };
+/* Legacy positions with the radius each island kept through
+   wideworld.1, in the same [x, z, r] shape migration reads. */
+const LEGACY_SOURCE_POS = Object.fromEntries(Object.entries(LEGACY_ISLAND_POS)
+  .map(([name, pos]) => [name, [pos[0], pos[1], WIDEWORLD_ISLAND_POS[name][2]]]));
 /* Coast geometry for round islands and elongated landmasses alike.
    islandCoastDist is the distance from the centre to the shoreline
    in the direction of a point; shore distance is what landing,
@@ -7430,8 +7486,8 @@ const scenicPalms = islands.map(isl => {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const rot = isl.rot || 0, cos = Math.cos(rot), sin = Math.sin(rot);
     const trees = [];
-    for (let k = 0; k < 18; k++) {
-      const a = rnd() * TAU, rr = Math.sqrt(rnd()) * 0.68;
+    for (let k = 0; k < 56; k++) {
+      const a = rnd() * TAU, rr = Math.sqrt(rnd()) * 0.72;
       const lx = Math.cos(a) * rr * isl.r * (isl.sx || 1);
       const lz = Math.sin(a) * rr * isl.r * (isl.sz || 1);
       trees.push([cos * lx + sin * lz, -sin * lx + cos * lz, rnd() * TAU]);
@@ -7714,12 +7770,21 @@ function drawShadowPlane(x, y, z, heading, scaleX, scaleZ, alpha) {
   gl.depthMask(true);
 }
 // Camera-centred water patch: the ocean can span kilometres without increasing GPU geometry.
-const waterMesh = buildWater(190, 96);
+const waterMesh = buildWater(320, 120);
 const skyMesh = buildMesh((() => { const g = GB(); pSphere(g, 170, 24, 12, 1, 1, 1); return g; })());
 const islandMeshes = islands.map(isl => {
   const mesh = buildIsland(isl.r, isl.seed, isl.type, isl.north, isl);
   isl.heightAt = mesh.heightAt;
   return mesh;
+});
+/* vastworld.1: a landmass forest is 56 trees, each sampling the
+   terrain height every frame through a linear triangle scan.
+   Ground height never changes, so cache it on the palm entry
+   (p[3]) once the height samplers exist. Tide islands keep the
+   live sample, since their ground rides the tide. */
+islands.forEach((isl, i) => {
+  if (isl.type === 'tide') return;
+  for (const p of scenicPalms[i]) p[3] = terrainY(isl, p[0], p[1]);
 });
 /* homestead.1: bloom season flowers, one batched mesh over every
    island, drawn only while the bloom lasts. */
@@ -7730,7 +7795,7 @@ const bloomMesh = (() => {
     if (isl.north) return;
     let seed = isl.seed * 7919 + 13;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let k = 0; k < (isl.landmass ? 40 : 16); k++) {
+    for (let k = 0; k < (isl.landmass ? 90 : 16); k++) {
       const a = rnd() * TAU, rr = isl.r * (0.25 + rnd() * 0.5);
       const pt = islandPointAt(isl, a, -isl.r * (0.75 - rnd() * 0.5));
       const dx = isl.landmass ? pt.x - isl.x : Math.cos(a) * rr;
@@ -7748,7 +7813,7 @@ const corals = [];
 {
   let s = 7;
   const srnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (const isl of islands) for (let k = 0; k < 4; k++) {
+  for (const isl of islands) for (let k = 0; k < (isl.landmass ? 9 : 4); k++) {
     if (isl.north) continue;
     const a = srnd() * TAU;
     const pt = islandPointAt(isl, a, 1.5 + srnd() * 3);
@@ -7761,7 +7826,7 @@ for (const isl of islands) {
   // east landing approach of home, harbor and museum stays rock-free.
   let seed = isl.seed * 104729 + 17;
   const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rockCount = isl.landmass ? 7 : 3;
+  const rockCount = isl.landmass ? 12 : 3;
   for (let i = 0; i < rockCount; i++) {
     let a = i / rockCount * TAU + (srnd() - 0.5) * 0.7;
     let pt = islandPointAt(isl, a, 5 + srnd() * 5);
@@ -7806,7 +7871,7 @@ const STORM_CLOUD_BASE_Y = 37;
 const MONSTER_CLOUD_LIFT = 10;
 const WATERSPOUT_CLOUD_BASE_Y = 39;
 const clouds = [];
-for (let i = 0; i < 22; i++) clouds.push({ x: rand(GEOGRAPHY.minX, GEOGRAPHY.maxX), z: rand(GEOGRAPHY.minZ, GEOGRAPHY.maxZ), y: rand(FAIR_CLOUD_MIN_Y, FAIR_CLOUD_MAX_Y), s: rand(1.6, 3), v: rand(0.25, 0.6) });
+for (let i = 0; i < 30; i++) clouds.push({ x: rand(GEOGRAPHY.minX, GEOGRAPHY.maxX), z: rand(GEOGRAPHY.minZ, GEOGRAPHY.maxZ), y: rand(FAIR_CLOUD_MIN_Y, FAIR_CLOUD_MAX_Y), s: rand(1.6, 3), v: rand(0.25, 0.6) });
 // Weather is generated over open sea and continually recycled. Two slots always carry
 // linked waterspouts so a teleport destination exists; the third ranges from a light
 // squall to a severe hail core, with a rare chance to become a vast monster system.
@@ -8394,15 +8459,26 @@ function addCollider(x, z, r, kind, home) {
 }
 for (const isl of islands) {
   if (isl.landmass) {
-    // A chain of circles along the long axis hugs the elongated
-    // coast, so bays on the short sides stay sailable.
+    // A chain of circles along the LONG axis hugs the elongated
+    // coast, so bays on the short sides stay sailable. vastworld.1
+    // land is far bigger, so the chain is denser (13 circles) and
+    // stops at 0.60 of the long semi-axis: sampled against the
+    // true ellipse, no coastline point sits more than about 2.3
+    // units outside the chain (inside the visible beach, which
+    // ends well within the ellipse) and the chain never bulges
+    // more than about 7 units past a tip. Windward Highlands is
+    // elongated along local z, so the chain follows whichever
+    // local axis is longer instead of assuming x.
     const a = isl.r * (isl.sx || 1) * islandCoastFactor(isl);
     const b = isl.r * (isl.sz || 1) * islandCoastFactor(isl);
+    const longA = Math.max(a, b), shortB = Math.min(a, b);
+    const alongZ = b > a;
     const rot = isl.rot || 0, cos = Math.cos(rot), sin = Math.sin(rot);
-    for (let k = -3; k <= 3; k++) {
-      const lx = k / 3 * a * 0.72;
-      const radius = b * Math.sqrt(Math.max(0.12, 1 - (lx / a) * (lx / a))) + 0.8;
-      addCollider(isl.x + cos * lx, isl.z - sin * lx, radius, 'coast', isl);
+    for (let k = -6; k <= 6; k++) {
+      const along = k / 6 * longA * 0.60;
+      const lx = alongZ ? 0 : along, lz = alongZ ? along : 0;
+      const radius = shortB * Math.sqrt(Math.max(0.12, 1 - (along / longA) * (along / longA))) * 0.97 + 0.8;
+      addCollider(isl.x + cos * lx + sin * lz, isl.z - sin * lx + cos * lz, radius, 'coast', isl);
     }
   } else {
     addCollider(isl.x, isl.z, islandExtent(isl), isl.type === 'reef' ? 'reef' : 'coast', isl);
@@ -8742,8 +8818,10 @@ function habitatAt(x, z) {
     const shore = islandShoreDist(isl, x, z);
     if (shore < nearestShore) { nearestShore = shore; nearest = isl; }
   }
-  if (nearestShore > 150) return z > NORTH_MIN_Z ? 'north' : 'deep';
-  if (nearestShore > 95) return z > NORTH_MIN_Z ? 'north' : 'open';
+  // vastworld.1: bands stretch with the spread, so open and deep
+  // water keep their old share of a crossing.
+  if (nearestShore > 210) return z > NORTH_MIN_Z ? 'north' : 'deep';
+  if (nearestShore > 135) return z > NORTH_MIN_Z ? 'north' : 'open';
   if (nearest.hot) return 'hot';
   if (nearest.north) return 'north';
   return { settlement: 'harbor', palm: 'kelp', reef: 'reef',
@@ -9253,10 +9331,11 @@ function onCatchDaily(sp) {
 /* Friendly ghost boats: three pale local captains drifting their old
    routes, each with a catch of the day. They are part of this
    atoll's own story, not other players, and they never collide. */
+/* vastworld.1: their old rounds stretch with the spread home water. */
 const GHOST_BOATS = [
-  { name: 'Capt. Willa', cx: 60, cz: -80, rx: 85, rz: 55, speed: 0.016, phase: 0.4 },
-  { name: 'Capt. Bram', cx: -60, cz: 120, rx: 110, rz: 70, speed: -0.013, phase: 2.4 },
-  { name: 'Capt. Odette', cx: 150, cz: 190, rx: 95, rz: 80, speed: 0.011, phase: 4.4 }
+  { name: 'Capt. Willa', cx: 87, cz: -116, rx: 123, rz: 80, speed: 0.016, phase: 0.4 },
+  { name: 'Capt. Bram', cx: -87, cz: 174, rx: 160, rz: 102, speed: -0.013, phase: 2.4 },
+  { name: 'Capt. Odette', cx: 218, cz: 276, rx: 138, rz: 116, speed: 0.011, phase: 4.4 }
 ];
 const ghostSeen = {};
 function ghostPose(ghost, t) {
@@ -12091,13 +12170,14 @@ function everythingSnapshot() {
    top of the chart, and there is no boundary anywhere: sail past
    the last island and the sea simply keeps going. */
 function inWorld() { return true; }
-function northness() { return clamp((boat.z - 760) / 180, 0, 1); }
+function northness() { return clamp((boat.z - 1155) / 275, 0, 1); }
 function isTropicalWater(z) { return z < TROPICAL_MAX_Z; }
 function isNorthernWater(z) { return z > NORTH_MIN_Z; }
 
 /* Jason's rounds: a wide ellipse through home water, solid-hulled and
    nameplated, never colliding. His catch of the day is on the board. */
-const RIVAL = { name: 'Jason', cx: 5, cz: 25, rx: 215, rz: 165, speed: 0.0105, phase: 1.9 };
+/* vastworld.1: Jason's rounds stretch with home water. */
+const RIVAL = { name: 'Jason', cx: 8, cz: 38, rx: 312, rz: 239, speed: 0.0105, phase: 1.9 };
 let rivalSeenNear = false;
 function rivalPose(t) {
   const a = RIVAL.phase + t * RIVAL.speed;
@@ -13013,13 +13093,14 @@ let garbageCombo = 0, garbageComboT = 0;
 // Five long-lived trash patches turn isolated clean-up into destinations. Each is a
 // broad, loose field rather than a solid raft, with enough gaps to steer through and
 // collect only the rubbish that actually crosses the tug's path.
+/* vastworld.1: patches spread with the chart and widen a little. */
 const trashPatches = [
-  { x: -150, z: -190, radius: 23, target: 24, heading: .42, speed: .10, phase: .3 },
-  { x: 470, z: 130, radius: 27, target: 28, heading: 2.14, speed: .08, phase: 1.4 },
-  { x: -430, z: -500, radius: 25, target: 26, heading: 5.42, speed: .11, phase: 2.7 },
-  { x: 560, z: -430, radius: 22, target: 23, heading: 3.38, speed: .09, phase: 4.2 },
-  { x: -300, z: 560, radius: 26, target: 27, heading: 1.17, speed: .085, phase: 5.6 },
-  { x: 120, z: 1180, radius: 24, target: 25, heading: 2.8, speed: .08, phase: 3.4 }
+  { x: -228, z: -289, radius: 26, target: 24, heading: .42, speed: .10, phase: .3 },
+  { x: 714, z: 198, radius: 30, target: 28, heading: 2.14, speed: .08, phase: 1.4 },
+  { x: -654, z: -760, radius: 28, target: 26, heading: 5.42, speed: .11, phase: 2.7 },
+  { x: 851, z: -654, radius: 25, target: 23, heading: 3.38, speed: .09, phase: 4.2 },
+  { x: -456, z: 851, radius: 29, target: 27, heading: 1.17, speed: .085, phase: 5.6 },
+  { x: 182, z: 1794, radius: 27, target: 25, heading: 2.8, speed: .08, phase: 3.4 }
 ].map((patch, id) => ({ ...patch, id, vx: Math.cos(patch.heading) * patch.speed,
   vz: Math.sin(patch.heading) * patch.speed, respawnT: rand(3, 7) }));
 
@@ -14886,14 +14967,14 @@ function orcaWaypoint(pod) {
   for (let tries = 0; tries < 60; tries++) {
     const x = rand(GEOGRAPHY.minX + 60, GEOGRAPHY.maxX - 60);
     const z = rand(NORTH_MIN_Z + 50, GEOGRAPHY.maxZ - 50);
-    if (dist2(x, z, pod.x, pod.z) < 200) continue;
+    if (dist2(x, z, pod.x, pod.z) < 300) continue;
     let clear = true;
     for (const isl of islands) {
       if (islandShoreDist(isl, x, z) < 30) { clear = false; break; }
     }
     if (clear) return { x, z };
   }
-  return { x: -pod.x * 0.7, z: 1180 };
+  return { x: -pod.x * 0.7, z: NORTH_MIN_Z + 450 };
 }
 function makeOrcaPod(x, z, count, heading) {
   const formation = [[0, 0, 1.02], [-4.6, -5.2, 0.92], [4.8, -6.0, 0.88],
@@ -14909,7 +14990,7 @@ function makeOrcaPod(x, z, count, heading) {
   pod.waypoint = orcaWaypoint(pod);
   return pod;
 }
-const orcaPods = [makeOrcaPod(-430, 1110, 4, 0.8), makeOrcaPod(450, 1230, 5, 2.5)];
+const orcaPods = [makeOrcaPod(-654, 1687, 4, 0.8), makeOrcaPod(684, 1870, 5, 2.5)];
 function orcaSurface(member, t) {
   const cycle = (t / member.period + member.phase) % 1;
   if (cycle >= 0.38) return 0;
@@ -18261,67 +18342,116 @@ function updateRecyclingDropoff() {
   return true;
 }
 /* ---- allfive.1: voyage save, apply and reset ---- */
-/* wideworld.1 save migration: a voyage saved on the old chart
-   (circular boundary, northern channel, 34 islands) lands in the
-   same relative place on the wide chart. Points near an island
-   keep their offset from that island, which is how a boat anchored
-   off Pinewatch wakes up off the new Pinewatch. Open-water points
-   follow the global spread. Treasure keeps its offset from its
-   named island, the offline route keeps its approach offset from
-   its named target and drops the old channel via-point, and every
-   name-based record (quests, mail, NPCs, tour) carries over as is. */
-const GEOGRAPHY_SAVE_ID = 'wide-atoll-1';
-function migrateLegacyPoint(x, z) {
-  let nearestName = null, nearestD = Infinity;
-  for (const name of Object.keys(LEGACY_ISLAND_POS)) {
-    const legacy = LEGACY_ISLAND_POS[name];
-    const d = dist2(x, z, legacy[0], legacy[1]);
-    if (d < nearestD) { nearestD = d; nearestName = name; }
+/* vastworld.1 save migration: a voyage saved on the wide chart
+   (or the old circular chart before it) lands in the same
+   relative place on the vast chart. Near a coast, a point keeps
+   its bearing from the island centre and its offset from the
+   shoreline itself, so a tug anchored five units off the old
+   Tamarind Wilds beach wakes five units off the new one, even
+   though the land grew a hundred units toward her. Open-water
+   points follow the global spread, blended by shore distance.
+   Treasure keeps its shore offset from its named island, the
+   offline route keeps its approach offset from its named target
+   (a wideworld via-point migrates too; the pre-wideworld channel
+   via is still dropped), tour legs migrate by island name, and
+   every name-based record (quests, mail, NPCs) carries over as
+   is. A final push off every coastline guarantees nothing wakes
+   up inland. */
+const GEOGRAPHY_SAVE_ID = 'vast-atoll-2';
+const WIDEWORLD_SAVE_ID = 'wide-atoll-1';
+function sourceCoastDist(entry, isl, dx, dz) {
+  const d = Math.hypot(dx, dz);
+  const factor = isl && isl.type === 'reef' ? 1.25 : 1.12;
+  const a = entry[2] * (entry[3] || 1) * factor;
+  const b = entry[2] * (entry[4] || 1) * factor;
+  if (d < 0.001) return Math.min(a, b);
+  const rot = entry[5] || 0, cos = Math.cos(rot), sin = Math.sin(rot);
+  const lx = (cos * dx - sin * dz) / d, lz = (sin * dx + cos * dz) / d;
+  return 1 / Math.sqrt((lx / a) * (lx / a) + (lz / b) * (lz / b));
+}
+function migrateShorePoint(entry, isl, x, z) {
+  const dx = x - entry[0], dz = z - entry[1];
+  const d = Math.hypot(dx, dz);
+  if (d < 0.001) return { x: isl.x + islandExtent(isl) + 6, z: isl.z };
+  const shoreOffset = d - sourceCoastDist(entry, isl, dx, dz);
+  const ux = dx / d, uz = dz / d;
+  const reach = islandCoastDist(isl, isl.x + ux, isl.z + uz) + shoreOffset;
+  return { x: isl.x + ux * reach, z: isl.z + uz * reach };
+}
+function pushPointOffCoasts(point, margin) {
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const isl of islands) {
+      if (islandShoreDist(isl, point.x, point.z) >= margin) continue;
+      const dx = point.x - isl.x, dz = point.z - isl.z;
+      const d = Math.hypot(dx, dz);
+      const ux = d > 0.001 ? dx / d : 1, uz = d > 0.001 ? dz / d : 0;
+      const reach = islandCoastDist(isl, isl.x + ux, isl.z + uz) + margin;
+      point.x = isl.x + ux * reach;
+      point.z = isl.z + uz * reach;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return point;
+}
+function migrateGeographyPoint(table, globalFn, x, z, margin) {
+  let nearestName = null, nearestShore = Infinity;
+  for (const name of Object.keys(table)) {
+    const entry = table[name];
+    const isl = islands.find(candidate => candidate.name === name);
+    const shore = Math.hypot(x - entry[0], z - entry[1]) -
+      sourceCoastDist(entry, isl, x - entry[0], z - entry[1]);
+    if (shore < nearestShore) { nearestShore = shore; nearestName = name; }
   }
   const isl = islands.find(candidate => candidate.name === nearestName);
-  const legacy = LEGACY_ISLAND_POS[nearestName];
-  const local = { x: isl.x + (x - legacy[0]), z: isl.z + (z - legacy[1]) };
-  const global = z < 650
-    ? { x: x * 1.23, z: z * 1.23 }
-    : { x: x * 1.9, z: 800 + (z - 650) * 1.02 };
-  const blend = clamp((nearestD - 35) / 55, 0, 1);
-  return {
+  const local = migrateShorePoint(table[nearestName], isl, x, z);
+  const global = globalFn(x, z);
+  const blend = clamp((nearestShore - 35) / 95, 0, 1);
+  return pushPointOffCoasts({
     x: lerp(local.x, global.x, blend),
     z: lerp(local.z, global.z, blend)
-  };
+  }, margin);
+}
+function migrateNamedPoint(table, globalFn, name, x, z, margin) {
+  const entry = table[name];
+  const isl = islands.find(candidate => candidate.name === name);
+  if (entry && isl) return pushPointOffCoasts(migrateShorePoint(entry, isl, x, z), margin);
+  return migrateGeographyPoint(table, globalFn, x, z, margin);
 }
 function migrateSavedGeography(saved) {
   if (!saved || typeof saved !== 'object') return false;
   if (saved.geography === GEOGRAPHY_SAVE_ID) return false;
+  const fromWideworld = saved.geography === WIDEWORLD_SAVE_ID;
+  const table = fromWideworld ? WIDEWORLD_ISLAND_POS : LEGACY_SOURCE_POS;
+  const globalFn = fromWideworld
+    ? (x, z) => ({ x: x * 1.52, z: z * 1.52 })
+    : (x, z) => z < 650
+      ? { x: x * 1.87, z: z * 1.87 }
+      : { x: x * 2.89, z: 1216 + (z - 650) * 1.55 };
   if (saved.boat && Number.isFinite(saved.boat.x) && Number.isFinite(saved.boat.z)) {
-    const migrated = migrateLegacyPoint(saved.boat.x, saved.boat.z);
+    const migrated = migrateGeographyPoint(table, globalFn, saved.boat.x, saved.boat.z, 2.4);
     saved.boat.x = migrated.x; saved.boat.z = migrated.z;
   }
   if (saved.treasure && Number.isFinite(saved.treasure.x) &&
       Number.isFinite(saved.treasure.z)) {
-    const legacy = LEGACY_ISLAND_POS[saved.treasure.islandName];
-    const isl = islands.find(candidate => candidate.name === saved.treasure.islandName);
-    if (legacy && isl) {
-      saved.treasure.x = isl.x + (saved.treasure.x - legacy[0]);
-      saved.treasure.z = isl.z + (saved.treasure.z - legacy[1]);
-    } else {
-      const migrated = migrateLegacyPoint(saved.treasure.x, saved.treasure.z);
-      saved.treasure.x = migrated.x; saved.treasure.z = migrated.z;
-    }
+    const migrated = migrateNamedPoint(table, globalFn, saved.treasure.islandName,
+      saved.treasure.x, saved.treasure.z, 1.6);
+    saved.treasure.x = migrated.x; saved.treasure.z = migrated.z;
   }
   if (saved.autopilot && typeof saved.autopilot === 'object') {
     const route = saved.autopilot;
-    route.via = null;
     if (Number.isFinite(route.x) && Number.isFinite(route.z)) {
-      const legacy = LEGACY_ISLAND_POS[route.targetName];
-      const isl = islands.find(candidate => candidate.name === route.targetName);
-      if (legacy && isl) {
-        route.x = isl.x + (route.x - legacy[0]);
-        route.z = isl.z + (route.z - legacy[1]);
-      } else {
-        const migrated = migrateLegacyPoint(route.x, route.z);
-        route.x = migrated.x; route.z = migrated.z;
-      }
+      const migrated = migrateNamedPoint(table, globalFn, route.targetName,
+        route.x, route.z, 2.4);
+      route.x = migrated.x; route.z = migrated.z;
+    }
+    if (fromWideworld && route.via && Number.isFinite(route.via.x) &&
+        Number.isFinite(route.via.z)) {
+      const migrated = migrateGeographyPoint(table, globalFn, route.via.x, route.via.z, 2.4);
+      route.via = { x: migrated.x, z: migrated.z };
+    } else {
+      route.via = null;
     }
   }
   saved.geography = GEOGRAPHY_SAVE_ID;
@@ -19848,8 +19978,9 @@ const chartDestChip = el('chartDestChip'), chartDestArrow = el('chartDestArrow')
   chartDestText = el('chartDestText'), chartHint = el('chartHint');
 let chartDestChipKey = '';
 function chartFitScale(cw, ch) {
-  // Whole geography, edge to edge: the land now fills the chart.
-  return Math.min(cw / 1720, ch / 2420);
+  // Whole geography, edge to edge: the vast chart, landmasses and
+  // all, fits inside the frame with a small sea margin.
+  return Math.min(cw / 2620, ch / 3730);
 }
 function chartDefaultScale(cw, ch) {
   return Math.max(chartFitScale(cw, ch) * 1.7, Math.min(cw, ch) / 470);
@@ -19868,7 +19999,7 @@ function resetChartView() {
 }
 function fitChartWorld() {
   const rect = mapStage.getBoundingClientRect();
-  chartView.cx = 0; chartView.cz = 305;
+  chartView.cx = 0; chartView.cz = 465;
   chartView.scale = chartFitScale(Math.max(rect.width, 320), Math.max(rect.height, 480));
   drawMap(true);
 }
@@ -20734,8 +20865,8 @@ function drawMap(force) {
       ctx.fillStyle = 'rgba(220,255,244,.85)';
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('THE NORTHERN ATOLL', mx(-190), my(1355));
-      ctx.fillText('THE TROPICS', mx(0), my(-540));
+      ctx.fillText('THE NORTHERN ATOLL', mx(120), my(1920));
+      ctx.fillText('THE TROPICS', mx(0), my(-820));
       ctx.restore();
     }
   }
@@ -22340,8 +22471,37 @@ window.AtollTest = Object.freeze({
       orcaMeshTris: Math.round(orcaMesh.count / 3),
       chart: { cx: chartView.cx, cz: chartView.cz, scale: chartView.scale,
         fitScale: chartFitScale(390, 700) },
-      habitatNorth: habitatAt(0, 1100),
-      habitatTropical: habitatAt(0, -500)
+      habitatNorth: habitatAt(0, 1700),
+      habitatTropical: habitatAt(0, -760),
+      geographyId: GEOGRAPHY_SAVE_ID,
+      minShoreGap: (() => {
+        let best = Infinity;
+        for (let i = 0; i < islands.length; i++) {
+          for (let j = i + 1; j < islands.length; j++) {
+            const a = islands[i], b = islands[j];
+            const gap = dist2(a.x, a.z, b.x, b.z) -
+              islandCoastDist(a, b.x, b.z) - islandCoastDist(b, a.x, a.z);
+            if (gap < best) best = gap;
+          }
+        }
+        return Math.round(best);
+      })(),
+      medianNearest: (() => {
+        const nearest = islands.map(isl => Math.min(...islands
+          .filter(other => other !== isl)
+          .map(other => dist2(isl.x, isl.z, other.x, other.z)))).sort((a, b) => a - b);
+        return Math.round(nearest[Math.floor(nearest.length / 2)]);
+      })(),
+      chartFitContains: (() => {
+        const fit = chartFitScale(390, 700);
+        return (extent.maxX - extent.minX) * fit <= 390 &&
+          (extent.maxZ - extent.minZ) * fit <= 700;
+      })(),
+      bellShore: Math.round(Math.min(...islands.map(isl =>
+        islandShoreDist(isl, BELL_BUOY.x, BELL_BUOY.z)))),
+      regattaMinShore: Math.round(Math.min(...REGATTA_COURSES.flatMap(course =>
+        course.buoys.map(buoy => Math.min(...islands.map(isl =>
+          islandShoreDist(isl, buoy[0], buoy[1])))))))
     };
   },
   resetVoyage() { return resetVoyage(); },
@@ -23375,15 +23535,19 @@ function render() {
     const islandY = isl.type === 'tide' ? tideOffset() : 0;
     drawMesh(islandMeshes[i], proj, view, camPos, SUN, FOGC, RIMC, isl.x, islandY, isl.z, 0, 0, 0, 1, 1, 1);
     scenicPalms[i].forEach((p, pi) => {
-      const surface = terrainY(isl, p[0], p[1]);
+      const surface = p[3] != null ? p[3] : terrainY(isl, p[0], p[1]);
       const sway = Math.sin(t * 0.9 + isl.seed + pi * 1.7) * (isl.north ? 0.012 : 0.035);
       // Rotate around the sampled contact point, not around the mesh origin. The
       // palms keep their breeze animation without lifting their trunks off the hill.
       const treeMesh = isl.north ? pineMesh : palmMesh;
+      // vastworld.1: landmass trees grow taller so the forest
+      // reads at country scale instead of sprinkling the hills.
+      const treeScale = isl.landmass ? 1.7 : 1;
       const origin = groundedPivotOrigin(treeMesh, isl.x + p[0], surface, isl.z + p[1],
-        sway, p[2] || 0, sway * 0.65, 1, 1, 1);
+        sway, p[2] || 0, sway * 0.65, treeScale, treeScale, treeScale);
       drawMesh(treeMesh, proj, view, camPos, SUN, FOGC, RIMC,
-        origin[0], origin[1], origin[2], sway, p[2] || 0, sway * 0.65, 1, 1, 1);
+        origin[0], origin[1], origin[2], sway, p[2] || 0, sway * 0.65,
+        treeScale, treeScale, treeScale);
       if (isl.north) {
         // Drift piled on the lee side of every snow pine.
         const ds = 0.8 + ((pi * 37 + Math.round(isl.seed * 10)) % 5) * 0.16;
@@ -23393,11 +23557,11 @@ function render() {
       }
     });
     if (isl.north) {
-      for (let di = 0; di < (isl.landmass ? 12 : 4); di++) {
+      for (let di = 0; di < (isl.landmass ? 22 : 4); di++) {
         const da = isl.seed * 3.1 + di * 1.72;
         const driftPt = islandPointAt(isl, da, -isl.r * (0.30 + (di % 3) * 0.16));
         const dx = driftPt.x - isl.x, dz = driftPt.z - isl.z;
-        const ds = 1.1 + (di % 3) * 0.45;
+        const ds = (1.1 + (di % 3) * 0.45) * (isl.landmass ? 1.7 : 1);
         drawMesh(snowDriftMesh, proj, view, camPos, SUN, FOGC, RIMC,
           isl.x + dx, terrainY(isl, dx, dz) - 0.14, isl.z + dz,
           0, da * 2.3, 0, ds, ds * 0.9, ds);
